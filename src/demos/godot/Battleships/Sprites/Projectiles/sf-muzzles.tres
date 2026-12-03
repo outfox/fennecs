@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=26 format=3 uid="uid://b57lmxck3xv3o"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://b57lmxck3xv3o"]
 
 [ext_resource type="Texture2D" uid="uid://cxxin8h8rgdcf" path="res://Battleships/Sprites/Projectiles/sheet_rotated_muzzle2.png" id="1_0q4kf"]
 
@@ -173,7 +173,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_pa8u6")
 }],
-"loop": true,
+"loop": 1,
 "name": &"01",
 "speed": 30.0
 }]

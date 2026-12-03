@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=18 format=3 uid="uid://be6kyam0no686"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://be6kyam0no686"]
 
 [ext_resource type="Texture2D" uid="uid://dujpx11dhla44" path="res://Battleships/Sprites/Projectiles/sheet_rotated_rocket_1.png" id="1_7sa5x"]
 
@@ -117,7 +117,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_bjjud")
 }],
-"loop": true,
+"loop": 1,
 "name": &"default",
 "speed": 60.0
 }]

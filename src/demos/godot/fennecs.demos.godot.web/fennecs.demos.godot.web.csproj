@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
     <!-- Browser (wasm) host; requires `dotnet workload install wasm-tools`. Publish from the project root:
          dotnet publish fennecs.demos.godot.web2 -> AppBundle/ (engine linked in, content exported as godot.pck) -->
     <PropertyGroup>
@@ -22,7 +22,7 @@
 
     <ItemGroup>
         <PackageReference Include="2dog.engine" Version="$(TwoDogVersion)"/>
-        <PackageReference Include="2dog.browser-wasm" Version="[$(TwoDogNativesVersion)]"/>
+        <PackageReference Include="2dog.browser-wasm.threads" Version="[$(TwoDogNativesVersion)]"/>
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="../fennecs.demos.godot.csproj"/>

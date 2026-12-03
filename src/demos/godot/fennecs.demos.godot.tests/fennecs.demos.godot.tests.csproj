@@ -12,7 +12,8 @@
     <!-- 2dog packages (2dog.xunit pulls in 2dog.engine for the fixtures and ships the xUnit
          collection definitions as compile-in source) -->
     <ItemGroup>
-        <PackageReference Include="2dog.xunit" Version="$(TwoDogVersion)"/>
+        <PackageReference Include="2dog.xunit" Version="$(TwoDogVersion)" />
+        <PackageReference Include="2dog.engine" Version="$(TwoDogVersion)" />
     </ItemGroup>
 
     <!-- Native library packages arrive transitively: 2dog exact-pins the platform
@@ -21,22 +22,22 @@
 
     <!-- Test framework packages -->
     <ItemGroup>
-        <PackageReference Include="coverlet.collector" Version="10.*"/>
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*"/>
-        <PackageReference Include="xunit.v3" Version="3.*"/>
-        <PackageReference Include="xunit.runner.visualstudio" Version="3.*"/>
+        <PackageReference Include="coverlet.collector" Version="10.*" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
+        <PackageReference Include="xunit.v3" Version="3.*" />
+        <PackageReference Include="xunit.runner.visualstudio" Version="3.*" />
     </ItemGroup>
 
     <ItemGroup>
-        <Using Include="Xunit"/>
+        <Using Include="Xunit" />
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest"/>
+        <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="../fennecs.demos.godot.csproj"/>
+        <ProjectReference Include="../fennecs.demos.godot.csproj" />
     </ItemGroup>
 
     <!-- Godot project location: the parent directory (hosts are nested inside
