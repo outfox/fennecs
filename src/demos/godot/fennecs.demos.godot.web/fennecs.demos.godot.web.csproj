@@ -1,17 +1,20 @@
-<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+<Project Sdk="Microsoft.NET.Sdk">
     <!-- Browser (wasm) host; requires `dotnet workload install wasm-tools`. Publish from the project root:
-         dotnet publish fennecs.demos.godot.web2 -> AppBundle/ (engine linked in, content exported as godot.pck) -->
+         dotnet publish fennecs.demos.godot.web -> ../dist/fennecs.demos.godot.web/ (engine linked in, content exported as godot.pck) -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
         <OutputType>Exe</OutputType>
         <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
-        <WasmEnableThreads>true</WasmEnableThreads>        
+        <!-- This host's runtime: true is the experimental multithreaded one (serve with COOP/COEP headers) -->
+        <WasmEnableThreads>true</WasmEnableThreads>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
         <!-- Keep host namespaces uniform with the desktop host (whose
              '.2dog' assembly name is not a valid namespace). -->
         <RootNamespace>fennecs.demos.godot.Web</RootNamespace>
+        <!-- Publish output; the Godot editor skips dist/ through its .gdignore -->
+        <WasmAppDir>$(MSBuildProjectDirectory)/../dist/$(MSBuildProjectName)</WasmAppDir>
     </PropertyGroup>
     <!-- Godot project location: the parent directory (hosts are nested inside
          the Godot project, hidden from the Godot editor by their .gdignore) -->
@@ -21,22 +24,22 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="2dog.engine" Version="$(TwoDogVersion)" />
-        <PackageReference Include="2dog.browser-wasm.threads" Version="[$(TwoDogNativesVersion)]" />
+        <PackageReference Include="2dog.engine" Version="$(TwoDogVersion)"/>
+        <PackageReference Include="2dog.browser-wasm" Version="[$(TwoDogNativesVersion)]" Condition="'$(WasmEnableThreads)' != 'true'"/>
+        <PackageReference Include="2dog.browser-wasm.threads" Version="[$(TwoDogNativesVersion)]" Condition="'$(WasmEnableThreads)' == 'true'"/>
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="../fennecs.demos.godot.csproj" />
+        <ProjectReference Include="../fennecs.demos.godot.csproj"/>
     </ItemGroup>
 
-    <!-- Root the game assembly: scripts are resolved by reflection. Add a
-         TrimmerRootAssembly for any NuGet package your game code reaches via
-         reflection (e.g. an ECS or serializer library). -->
+    <!-- Scripts are resolved by reflection: root the game assembly, and any NuGet package your game reaches
+         via reflection (e.g. an ECS or serializer library) -->
     <ItemGroup>
-        <TrimmerRootAssembly Include="fennecs.demos.godot" />
-        <TrimmerRootAssembly Include="$(TargetName)" />
+        <TrimmerRootAssembly Include="fennecs.demos.godot"/>
+        <TrimmerRootAssembly Include="$(TargetName)"/>
     </ItemGroup>
 
     <Target Name="DeepClean" AfterTargets="Clean">
-        <RemoveDir Directories="AppBundle" />
+        <RemoveDir Directories="$(WasmAppDir)"/>
     </Target>
 </Project>

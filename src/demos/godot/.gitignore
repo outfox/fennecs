@@ -21,4 +21,5 @@ mono_crash.*.json
 
 
 # 2dog
-AppBundle/
+dist/**
+!dist/.gdignore
