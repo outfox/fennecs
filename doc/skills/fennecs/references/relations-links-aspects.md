@@ -30,11 +30,12 @@ Key facts:
 - **Same world only:** a relation may not target an entity from another World
   — every creation path throws on that.
 - **Grouping is the point:** relations participate in archetype identity, so
-  entities relating to the same target are stored contiguously — but `n`
-  distinct targets can mean up to `n!` archetype permutations. Use relations
-  to group *families* of entities, not as a general-purpose pointer (a plain
-  `Entity` field inside a component is fine for that and causes no
-  fragmentation).
+  entities relating to the same target are stored contiguously. That makes
+  **exclusive, semi-static membership** (one parent/SOI/room/faction at a time;
+  rare transfers) a sweet spot: `n` targets cost only `O(n)` archetypes.
+  Combinatorial many-to-many relations explode up to `O(2ⁿ)` archetypes, and
+  per-frame target churn moves entities across archetypes — use a plain
+  `Entity` field inside a component for those instead.
 
 ### Querying relations
 
@@ -52,6 +53,31 @@ With a wildcard stream type, iteration yields the entity once per matching
 relation (cross-join) — that's how you process each (entity, target) pair.
 The 3-Body/N-Body pattern relies on this to accumulate forces from every
 attractor in a single `For`.
+
+### Target-scoped streams & local spatial indexes
+
+When a body, zone, or sphere of influence (SOI) owns a semi-static group,
+cache a target-scoped stream on that owner instead of filtering a global
+stream by a parent field every frame:
+
+```csharp
+// Entity Relation: group by target entity (one zone at a time => O(n) archetypes).
+ship.Add(new InZone(localPos), zoneEntity);
+var localShips = world.Query<InZone, WorldPosition>(zoneEntity, Match.Plain).Stream();
+// Or with a tag relation: world.Query<WorldPosition>().Has<InZone>(zoneEntity).Stream();
+var allShips   = world.Query<InZone, WorldPosition>(Match.Entity, Match.Plain).Stream();
+
+// Object Link: practically the same cost, plus the SOI object itself is handed
+// to every runner as a scoped "singleton" for entities in that SOI.
+ship.Add(Link.With(zoneSpace));
+var inSpace = world.Query<WorldPosition, ZoneSpace>(Match.Plain, Link.With(zoneSpace)).Stream();
+inSpace.For((ref WorldPosition pos, ref ZoneSpace space) => space.Index(pos));
+```
+
+For fast proximity checks (ships, bullets, missiles, short-lived projectiles),
+the linked `ZoneSpace` can own a zone-local spatial index: translate world
+coordinates into the zone's frame once, then query its local grid/BVH instead
+of scanning the whole world.
 
 ## Object Links
 
