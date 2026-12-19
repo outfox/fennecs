@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <RootNamespace>fennecs.demos.tinyffr</RootNamespace>
+        <ServerGarbageCollection>false</ServerGarbageCollection>
+        <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
+        <TieredPGO>true</TieredPGO>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- Engine-free code shared with the Godot demos: the cube motion math and the N-Body Components. -->
+        <Compile Include="..\godot\Cubes\CubeMotion.cs" Link="Cubes\CubeMotion.cs" />
+        <Compile Include="..\godot\N-Body\Components.cs" Link="NBody\Components.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Battleships reuses the Godot demo's sprites (CC-BY-SA 3.0, see their LICENSE.TXT.txt) in place. -->
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\ship_large_body.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\ship_gun_huge.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\ship_gun_red.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\ship_gun_dual_gray.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\sheet_expl_05.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\sheet_expl_09.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\sheet_rotated_muzzle2.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\sheet_puff_smoke_01.png" />
+        <BattleshipSprite Include="..\godot\Battleships\Sprites\**\LICENSE.TXT.txt" />
+        <Content Include="@(BattleshipSprite)" CopyToOutputDirectory="PreserveNewest"
+                 Link="Assets\Battleships\%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Egodystonic.TinyFFR" Version="1.2.0" />
+        <ProjectReference Include="..\..\fennecs\fennecs.csproj" />
+    </ItemGroup>
+
+</Project>
