@@ -443,7 +443,7 @@ namespace fennecs
             }
         }
 
-        // Family variant: elements come from covariant (derived-type) storages, one indirection per element.
+        // Keep the read-only memory for each permutation. Spans cannot cross a yield.
         private IEnumerator<(Entity, <#= types #>)> EnumerateRead()
         {
             foreach (var table in Archetypes)
@@ -453,9 +453,12 @@ namespace fennecs
                 var snapshot = table.Version;
                 do
                 {
-                    for (var i=0; i<table.Count; i++)
+<# for (var i = 0; i < n; i++) { #>
+                    var m<#= i #> = join.Memory<C<#= i #>>(<#= i #>);
+<# } #>
+                    for (var i = 0; i < table.Count; i++)
                     {
-                        yield return (table[i], <#= string.Join(", ", Enumerable.Range(0,n).Select(i=>$"join.Get<C{i}>({i}, i)")) #>);
+                        yield return (table[i], <#= FormatList(n, "m{0}.Span[i]") #>);
                         if (table.Version != snapshot) throw new InvalidOperationException("Collection was modified during iteration.");
                     }
                 } while (join.Iterate());

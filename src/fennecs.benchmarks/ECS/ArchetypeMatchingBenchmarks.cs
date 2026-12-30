@@ -4,6 +4,7 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Order;
 
 using fennecs;
+using fennecs.pools;
 
 namespace Benchmark.ECS;
 
@@ -79,7 +80,7 @@ public class ArchetypeMatchingBenchmarks
         _expanded = _archetypes.Select(archetype => Expand(archetype.Signature)).ToArray();
 
         // Composite: plain Has + plain Not + Entity-wildcard Has.
-        var composite = new Mask()
+        using var composite = MaskPool.Rent()
             .Has(TypeExpression.Of<Position>(Match.Plain))
             .Has(TypeExpression.Of<Grouping>(Match.Entity))
             .Not(TypeExpression.Of<Tagged>(Match.Plain));
@@ -88,7 +89,7 @@ public class ArchetypeMatchingBenchmarks
         _referenceNot = [TypeExpression.Of<Tagged>(Match.Plain)];
 
         // Specific relation: exercises the keyed bloom (mass rejection) + precise confirm (one hit).
-        var specific = new Mask()
+        using var specific = MaskPool.Rent()
             .Has(TypeExpression.Of<Position>(Match.Plain))
             .Has(TypeExpression.Of<Grouping>(Match.Relation(targets[0])));
         _specificBits = MaskBits.Of(specific);
@@ -96,7 +97,7 @@ public class ArchetypeMatchingBenchmarks
             [TypeExpression.Of<Position>(Match.Plain), TypeExpression.Of<Grouping>(Match.Relation(targets[0]))];
 
         // Inheritance-aware: no reference exists, the retired machinery could not express this.
-        var family = new Mask().Has(TypeExpression.Of<BaseThing>(Match.Family));
+        using var family = MaskPool.Rent().Has(TypeExpression.Of<BaseThing>(Match.Family));
         _familyBits = MaskBits.Of(family);
     }
 

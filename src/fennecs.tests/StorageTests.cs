@@ -52,15 +52,16 @@ public class StorageTests
     }
 
     [Fact]
-    public void GetAs_Validates_Type_And_Logical_Bounds()
+    public void ReadAs_Validates_Type_And_Logical_Bounds()
     {
         var value = new DerivedReferenceType();
         var storage = new Storage<DerivedReferenceType>();
         storage.Append(value);
 
-        Assert.Same(value, storage.GetAs<ReferenceType>(0));
-        Assert.Throws<InvalidCastException>(() => storage.GetAs<string>(0));
-        Assert.Throws<IndexOutOfRangeException>(() => storage.GetAs<ReferenceType>(storage.Count));
+        var memory = storage.ReadAs<ReferenceType>();
+        Assert.Same(value, memory.Span[0]);
+        Assert.Throws<InvalidCastException>(() => storage.ReadAs<string>());
+        Assert.Throws<IndexOutOfRangeException>(() => memory.Span[storage.Count]);
     }
 
     [Fact]

@@ -99,6 +99,20 @@ public class TypeBitsTests
 
 
     [Fact]
+    public void Fused_Union_Operations_Keep_Partial_Trailing_Blocks()
+    {
+        var probe = BitsOf(511, 256);
+        var partial = new TypeBits([0, 0, 0, 0, 1]);
+        var empty = TypeBits.Empty;
+
+        Assert.True(TypeBits.ContainsAll2(probe, partial, empty));
+        Assert.True(TypeBits.ContainsAll3(probe, empty, empty, partial));
+        Assert.True(TypeBits.Intersects2(probe, empty, partial));
+        Assert.True(TypeBits.Intersects3(probe, empty, partial, empty));
+    }
+
+
+    [Fact]
     public void Fused_Union_Operations_Match_Manual_Union()
     {
         var a = BitsOf(100, 1, 2);

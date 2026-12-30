@@ -79,9 +79,9 @@ public static partial class Cross
         }
 
         internal readonly bool Empty => _arity == 0;
-        internal readonly ReadOnlySpan<C> Span<C>(int slot) => _slots[slot].Current.ReadAs<C>();
+        internal readonly ReadOnlyMemory<C> Memory<C>(int slot) => _slots[slot].Current.ReadAs<C>();
+        internal readonly ReadOnlySpan<C> Span<C>(int slot) => Memory<C>(slot).Span;
         internal readonly Span<C> Writable<C>(int slot) => ((Storage<C>)_slots[slot].Current).Span;
-        internal readonly C Get<C>(int slot, int row) => _slots[slot].Current.GetAs<C>(row);
 
         internal bool Iterate()
         {

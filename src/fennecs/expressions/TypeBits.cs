@@ -27,6 +27,9 @@ internal readonly struct TypeBits
 
     internal TypeBits(ulong[] words)
     {
+        // LoadOrZero reads whole vectors. Pad a partial final block once at construction.
+        var remainder = words.Length % WordsPerBlock;
+        if (remainder != 0) Array.Resize(ref words, words.Length + WordsPerBlock - remainder);
         _words = words;
         var empty = true;
         foreach (var word in words) empty &= word == 0;

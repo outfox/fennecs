@@ -607,7 +607,7 @@ namespace fennecs
             }
         }
 
-        // Family variant: elements come from covariant (derived-type) storages, one indirection per element.
+        // Keep the read-only memory for each permutation. Spans cannot cross a yield.
         private IEnumerator<(Entity, C0)> EnumerateRead()
         {
             foreach (var table in Archetypes)
@@ -617,9 +617,10 @@ namespace fennecs
                 var snapshot = table.Version;
                 do
                 {
-                    for (var i=0; i<table.Count; i++)
+                    var m0 = join.Memory<C0>(0);
+                    for (var i = 0; i < table.Count; i++)
                     {
-                        yield return (table[i], join.Get<C0>(0, i));
+                        yield return (table[i], m0.Span[i]);
                         if (table.Version != snapshot) throw new InvalidOperationException("Collection was modified during iteration.");
                     }
                 } while (join.Iterate());
@@ -1822,7 +1823,7 @@ namespace fennecs
             }
         }
 
-        // Family variant: elements come from covariant (derived-type) storages, one indirection per element.
+        // Keep the read-only memory for each permutation. Spans cannot cross a yield.
         private IEnumerator<(Entity, C0, C1)> EnumerateRead()
         {
             foreach (var table in Archetypes)
@@ -1832,9 +1833,11 @@ namespace fennecs
                 var snapshot = table.Version;
                 do
                 {
-                    for (var i=0; i<table.Count; i++)
+                    var m0 = join.Memory<C0>(0);
+                    var m1 = join.Memory<C1>(1);
+                    for (var i = 0; i < table.Count; i++)
                     {
-                        yield return (table[i], join.Get<C0>(0, i), join.Get<C1>(1, i));
+                        yield return (table[i], m0.Span[i], m1.Span[i]);
                         if (table.Version != snapshot) throw new InvalidOperationException("Collection was modified during iteration.");
                     }
                 } while (join.Iterate());
@@ -3528,7 +3531,7 @@ namespace fennecs
             }
         }
 
-        // Family variant: elements come from covariant (derived-type) storages, one indirection per element.
+        // Keep the read-only memory for each permutation. Spans cannot cross a yield.
         private IEnumerator<(Entity, C0, C1, C2)> EnumerateRead()
         {
             foreach (var table in Archetypes)
@@ -3538,9 +3541,12 @@ namespace fennecs
                 var snapshot = table.Version;
                 do
                 {
-                    for (var i=0; i<table.Count; i++)
+                    var m0 = join.Memory<C0>(0);
+                    var m1 = join.Memory<C1>(1);
+                    var m2 = join.Memory<C2>(2);
+                    for (var i = 0; i < table.Count; i++)
                     {
-                        yield return (table[i], join.Get<C0>(0, i), join.Get<C1>(1, i), join.Get<C2>(2, i));
+                        yield return (table[i], m0.Span[i], m1.Span[i], m2.Span[i]);
                         if (table.Version != snapshot) throw new InvalidOperationException("Collection was modified during iteration.");
                     }
                 } while (join.Iterate());
@@ -5869,7 +5875,7 @@ namespace fennecs
             }
         }
 
-        // Family variant: elements come from covariant (derived-type) storages, one indirection per element.
+        // Keep the read-only memory for each permutation. Spans cannot cross a yield.
         private IEnumerator<(Entity, C0, C1, C2, C3)> EnumerateRead()
         {
             foreach (var table in Archetypes)
@@ -5879,9 +5885,13 @@ namespace fennecs
                 var snapshot = table.Version;
                 do
                 {
-                    for (var i=0; i<table.Count; i++)
+                    var m0 = join.Memory<C0>(0);
+                    var m1 = join.Memory<C1>(1);
+                    var m2 = join.Memory<C2>(2);
+                    var m3 = join.Memory<C3>(3);
+                    for (var i = 0; i < table.Count; i++)
                     {
-                        yield return (table[i], join.Get<C0>(0, i), join.Get<C1>(1, i), join.Get<C2>(2, i), join.Get<C3>(3, i));
+                        yield return (table[i], m0.Span[i], m1.Span[i], m2.Span[i], m3.Span[i]);
                         if (table.Version != snapshot) throw new InvalidOperationException("Collection was modified during iteration.");
                     }
                 } while (join.Iterate());
@@ -9001,7 +9011,7 @@ namespace fennecs
             }
         }
 
-        // Family variant: elements come from covariant (derived-type) storages, one indirection per element.
+        // Keep the read-only memory for each permutation. Spans cannot cross a yield.
         private IEnumerator<(Entity, C0, C1, C2, C3, C4)> EnumerateRead()
         {
             foreach (var table in Archetypes)
@@ -9011,9 +9021,14 @@ namespace fennecs
                 var snapshot = table.Version;
                 do
                 {
-                    for (var i=0; i<table.Count; i++)
+                    var m0 = join.Memory<C0>(0);
+                    var m1 = join.Memory<C1>(1);
+                    var m2 = join.Memory<C2>(2);
+                    var m3 = join.Memory<C3>(3);
+                    var m4 = join.Memory<C4>(4);
+                    for (var i = 0; i < table.Count; i++)
                     {
-                        yield return (table[i], join.Get<C0>(0, i), join.Get<C1>(1, i), join.Get<C2>(2, i), join.Get<C3>(3, i), join.Get<C4>(4, i));
+                        yield return (table[i], m0.Span[i], m1.Span[i], m2.Span[i], m3.Span[i], m4.Span[i]);
                         if (table.Version != snapshot) throw new InvalidOperationException("Collection was modified during iteration.");
                     }
                 } while (join.Iterate());

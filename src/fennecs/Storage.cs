@@ -101,14 +101,9 @@ internal interface IStorage
 
     /// <summary>
     /// A read-only view of the storage as a base type of its element type (or the exact type).
-    /// Sound because read-only spans permit covariant arrays; used by Family stream runners.
+    /// Read-only memory can retain the covariant array across iterator yields.
     /// </summary>
-    ReadOnlySpan<TBase> ReadAs<TBase>();
-
-    /// <summary>
-    /// The element at the given row, as a base type of the element type (or the exact type).
-    /// </summary>
-    TBase GetAs<TBase>(int row);
+    ReadOnlyMemory<TBase> ReadAs<TBase>();
 }
 
 /// <summary>
@@ -348,14 +343,7 @@ internal class Storage<T> : IStorage
     public Span<T> Span => _data.AsSpan(0, Count);
 
     /// <inheritdoc cref="IStorage.ReadAs{TBase}"/>
-    /// <remarks>
-    /// The array cast enforces the base-of-<typeparamref name="T"/> (or exact type) requirement at runtime;
-    /// the ReadOnlySpan constructor accepts the covariant array because it cannot be written through.
-    /// </remarks>
-    public ReadOnlySpan<TBase> ReadAs<TBase>() => new((TBase[])(object)_data, 0, Count);
-
-    /// <inheritdoc cref="IStorage.GetAs{TBase}"/>
-    public TBase GetAs<TBase>(int row) => ReadAs<TBase>()[row];
+    public ReadOnlyMemory<TBase> ReadAs<TBase>() => new((TBase[])(object)_data, 0, Count);
 
     private Span<T> FullSpan => _data.AsSpan();
 

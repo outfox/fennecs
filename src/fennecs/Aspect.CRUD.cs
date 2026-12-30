@@ -170,7 +170,7 @@ public partial class Aspect
         {
             var matches = meta.Archetype.MatchReadable(type);
             var values = new T[matches.Length];
-            for (var i = 0; i < values.Length; i++) values[i] = matches[i].GetAs<T>(meta.Row);
+            for (var i = 0; i < values.Length; i++) values[i] = matches[i].ReadAs<T>().Span[meta.Row];
             return values;
         }
         using var storages = meta.Archetype.Match<T>(type);

@@ -12,6 +12,15 @@ internal readonly struct KeyedEntry(TypeExpression expression)
 }
 
 
+internal readonly struct FamilyEntry(TypeID id)
+{
+    internal readonly TypeID Id = id;
+    internal readonly KeyBloom Pattern = PatternFor(LanguageType.Resolve(id));
+
+    internal static KeyBloom PatternFor(Type type) => KeyBloom.Of(unchecked((uint)type.GetHashCode()));
+}
+
+
 /// <summary>
 /// One compiled query clause (Has, Not, or Any): its entries bucketed by key form into TypeId
 /// requirement planes, plus specific keyed entries with bloom patterns.
@@ -39,7 +48,7 @@ internal readonly struct ClauseBits
     /// <summary>Union of all <see cref="Keyed"/> patterns: group-level bloom reject in one op.</summary>
     internal readonly KeyBloom KeyedBloom;
 
-    internal readonly TypeID[] Family;
+    internal readonly FamilyEntry[] Family;
 
     internal readonly bool IsEmpty;
 
@@ -47,7 +56,7 @@ internal readonly struct ClauseBits
 
 
     private ClauseBits(TypeBits plain, TypeBits wildAny, TypeBits wildTarget, TypeBits wildEntity,
-        TypeBits wildObject, KeyedEntry[] keyed, KeyBloom keyedBloom, TypeID[] family)
+        TypeBits wildObject, KeyedEntry[] keyed, KeyBloom keyedBloom, FamilyEntry[] family)
     {
         Plain = plain;
         WildAny = wildAny;
@@ -67,15 +76,16 @@ internal readonly struct ClauseBits
         if (components.Count == 0) return Empty;
 
         var bits = Of(components.Select(comp => comp.Expression));
-        foreach (var id in bits.Family)
-            aspect.AssertOwned(new TypeExpression(PrimaryKind.Data, id, Key.Family));
+        foreach (var entry in bits.Family)
+            aspect.AssertOwned(new TypeExpression(PrimaryKind.Data, entry.Id, Key.Family));
         return bits;
     }
 
 
     internal static ClauseBits Of(IEnumerable<TypeExpression> clause)
     {
-        List<TypeID>? plain = null, wildAny = null, wildTarget = null, wildEntity = null, wildObject = null, family = null;
+        List<TypeID>? plain = null, wildAny = null, wildTarget = null, wildEntity = null, wildObject = null;
+        List<FamilyEntry>? family = null;
         List<KeyedEntry>? keyed = null;
         var keyedBloom = KeyBloom.Empty;
 
@@ -94,7 +104,7 @@ internal readonly struct ClauseBits
                     case SecondaryKind.Target: (wildTarget ??= []).Add(expression.TypeId); break;
                     case SecondaryKind.Entity: (wildEntity ??= []).Add(expression.TypeId); break;
                     case SecondaryKind.Object: (wildObject ??= []).Add(expression.TypeId); break;
-                    case SecondaryKind.Family: (family ??= []).Add(expression.TypeId); break;
+                    case SecondaryKind.Family: (family ??= []).Add(new FamilyEntry(expression.TypeId)); break;
                     default:
                         throw new NotSupportedException($"Unsupported Wildcard in clause: {expression}");
                 }
@@ -204,7 +214,7 @@ internal readonly struct ArchetypeBits
                 plain.Add(expression.TypeId);
 
                 foreach (var ancestor in LanguageType.AncestorsById(expression.TypeId))
-                    family = family.Union(KeyBloom.Of(FamilyRaw(ancestor)));
+                    family = family.Union(FamilyEntry.PatternFor(ancestor));
             }
             else
             {
@@ -225,9 +235,6 @@ internal readonly struct ArchetypeBits
     }
 
 
-    private static ulong FamilyRaw(Type type) => unchecked((uint)type.GetHashCode());
-
-
     // Precise confirm after a Family bloom maybe: is any plain Component derived from the base type?
     private bool ConfirmFamily(TypeID baseId)
     {
@@ -243,9 +250,11 @@ internal readonly struct ArchetypeBits
 
 
     // Family test: the base type itself as a plain Component, or bloom + precise derived-type confirm.
-    private bool MatchesFamily(TypeID baseId) =>
-        Plain.Get(baseId)
-        || (Family.MayContain(KeyBloom.Of(FamilyRaw(LanguageType.Resolve(baseId)))) && ConfirmFamily(baseId));
+    private bool MatchesFamily(in FamilyEntry entry) =>
+        Plain.Get(entry.Id) || MatchesDescendant(entry);
+
+    private bool MatchesDescendant(in FamilyEntry entry) =>
+        Family.MayContain(entry.Pattern) && ConfirmFamily(entry.Id);
 
 
     private static TypeBits Plane(List<TypeID> typeIds, int maxTypeId)
@@ -277,7 +286,7 @@ internal readonly struct ArchetypeBits
             SecondaryKind.Target => Entity.Get(typeId) || Object.Get(typeId),
             SecondaryKind.Entity => Entity.Get(typeId),
             SecondaryKind.Object => Object.Get(typeId),
-            SecondaryKind.Family => MatchesFamily(typeId),
+            SecondaryKind.Family => Plain.Get(typeId) || MatchesDescendant(new FamilyEntry(typeId)),
             _ => throw new NotSupportedException($"Unsupported Wildcard expression: {expression}"),
         };
     }
@@ -292,7 +301,7 @@ internal readonly struct ArchetypeBits
         if (!TypeBits.ContainsAll2(clause.WildTarget, Entity, Object)) return false;
         if (!TypeBits.ContainsAll3(clause.WildAny, Plain, Entity, Object)) return false;
 
-        foreach (var entry in clause.Family)
+        foreach (ref readonly var entry in clause.Family.AsSpan())
         {
             if (!MatchesFamily(entry)) return false;
         }
@@ -320,7 +329,7 @@ internal readonly struct ArchetypeBits
         if (TypeBits.Intersects2(clause.WildTarget, Entity, Object)) return true;
         if (TypeBits.Intersects3(clause.WildAny, Plain, Entity, Object)) return true;
 
-        foreach (var entry in clause.Family)
+        foreach (ref readonly var entry in clause.Family.AsSpan())
         {
             if (MatchesFamily(entry)) return true;
         }
