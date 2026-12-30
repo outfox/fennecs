@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=11 format=3 uid="uid://ixj0uyy7kvlq"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://ixj0uyy7kvlq"]
 
 [ext_resource type="Texture2D" uid="uid://n438jgpstwra" path="res://Battleships/Sprites/Projectiles/sheet_hit.png" id="1_4phjf"]
 
@@ -53,7 +53,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_5idxk")
 }],
-"loop": true,
+"loop": 1,
 "name": &"01",
 "speed": 15.0
 }, {
@@ -73,7 +73,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_phuxm")
 }],
-"loop": true,
+"loop": 1,
 "name": &"02",
 "speed": 20.0
 }]

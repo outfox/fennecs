@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=34 format=3 uid="uid://cdpttfjvxkq5f"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://cdpttfjvxkq5f"]
 
 [ext_resource type="Texture2D" uid="uid://dkildjtoc74rb" path="res://Battleships/Sprites/Projectiles/sheet_puff_smoke_01.png" id="1_4pkkq"]
 
@@ -229,7 +229,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_srdry")
 }],
-"loop": true,
+"loop": 1,
 "name": &"default",
 "speed": 12.0
 }]

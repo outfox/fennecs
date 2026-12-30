@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=315 format=3 uid="uid://lfnaiqxtdtmy"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://lfnaiqxtdtmy"]
 
 [ext_resource type="Texture2D" uid="uid://2lhvkgu00xrx" path="res://Battleships/Sprites/Projectiles/sheet_expl_01.png" id="1_7qm86"]
 [ext_resource type="Texture2D" uid="uid://do5g545g6b6xf" path="res://Battleships/Sprites/Projectiles/sheet_expl_02.png" id="2_spo8r"]
@@ -1299,7 +1299,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_62i13")
 }],
-"loop": true,
+"loop": 1,
 "name": &"01",
 "speed": 30.0
 }, {
@@ -1376,7 +1376,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_ep2db")
 }],
-"loop": true,
+"loop": 1,
 "name": &"02",
 "speed": 30.0
 }, {
@@ -1450,7 +1450,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_0rklu")
 }],
-"loop": true,
+"loop": 1,
 "name": &"03",
 "speed": 30.0
 }, {
@@ -1527,7 +1527,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_k5dca")
 }],
-"loop": true,
+"loop": 1,
 "name": &"04",
 "speed": 30.0
 }, {
@@ -1604,7 +1604,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_jdsjh")
 }],
-"loop": true,
+"loop": 1,
 "name": &"05",
 "speed": 30.0
 }, {
@@ -1705,7 +1705,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_adj10")
 }],
-"loop": true,
+"loop": 1,
 "name": &"06",
 "speed": 30.0
 }, {
@@ -1806,7 +1806,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_n2fpq")
 }],
-"loop": true,
+"loop": 1,
 "name": &"07",
 "speed": 30.0
 }, {
@@ -1907,7 +1907,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_i1b5k")
 }],
-"loop": true,
+"loop": 1,
 "name": &"08",
 "speed": 30.0
 }, {
@@ -2008,7 +2008,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_nv855")
 }],
-"loop": true,
+"loop": 1,
 "name": &"09",
 "speed": 30.0
 }, {
@@ -2109,7 +2109,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_5kg34")
 }],
-"loop": true,
+"loop": 1,
 "name": &"10",
 "speed": 30.0
 }, {
@@ -2186,7 +2186,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_n8k45")
 }],
-"loop": true,
+"loop": 1,
 "name": &"11",
 "speed": 30.0
 }]

@@ -3,7 +3,7 @@ using Engine = twodog.Engine;
 
 internal static class Program
 {
-    private static int Main(string[] args)
+    private static async Task<int> Main(string[] args)
     {
         Console.WriteLine("fennecs.demos.godot (web) starting...");
 
@@ -14,15 +14,20 @@ internal static class Program
 
         // args come from the page's GODOT_CONFIG.args plus the
         // '--main-pack godot.pck' the engine loader prepends.
-        var engine = new Engine("fennecs.demos.godot", null, args);
-        engine.Start();
-
-        GD.Print("2dog is running in the browser!");
-        GD.Print("Scene Root: ", engine.Tree.CurrentScene.Name);
-
-        // Hands the loop to emscripten and returns immediately; the engine
-        // destroys itself when Godot requests quit. Do not dispose here.
-        engine.Run();
+        var engine = new Engine("fennecs.demos.godot", args: args);
+        try
+        {
+            engine.Start();
+            GD.Print("2dog is running in the browser!");
+            GD.Print("Scene Root: ", engine.Tree.CurrentScene.Name);
+            // The browser loop owns the lifetime after Run() returns.
+            engine.Run();
+        }
+        catch
+        {
+            await engine.DisposeAsync();
+            throw;
+        }
 
         return 0;
     }

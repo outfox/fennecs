@@ -1,4 +1,4 @@
-[gd_resource type="SpriteFrames" load_steps=6 format=3 uid="uid://bm5fnxtudky7e"]
+[gd_resource type="SpriteFrames" format=3 uid="uid://bm5fnxtudky7e"]
 
 [ext_resource type="Texture2D" uid="uid://fvtqnic4vy3m" path="res://Battleships/Sprites/flag_captured.png" id="1_k3htd"]
 
@@ -33,7 +33,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_newm8")
 }],
-"loop": true,
+"loop": 1,
 "name": &"default",
 "speed": 10.0
 }]

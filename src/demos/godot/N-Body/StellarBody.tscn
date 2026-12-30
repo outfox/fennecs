@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3 uid="uid://5jx5gqeanxar"]
+[gd_scene format=3 uid="uid://5jx5gqeanxar"]
 
 [ext_resource type="Texture2D" uid="uid://bef00ap5tn0g6" path="res://N-Body/Sprites/star_white01.png" id="1_dvduc"]
 [ext_resource type="Script" uid="uid://bomerap3r7g3g" path="res://N-Body/StellarBody.cs" id="2_neflf"]
@@ -7,12 +7,12 @@
 [sub_resource type="Gradient" id="Gradient_qihq8"]
 colors = PackedColorArray(1, 1, 1, 0.8, 1, 1, 1, 0)
 
-[node name="StellarBody" type="Sprite2D"]
+[node name="StellarBody" type="Sprite2D" unique_id=1870036469]
 use_parent_material = true
 texture = ExtResource("1_dvduc")
 script = ExtResource("2_neflf")
 
-[node name="Trail2D" type="Line2D" parent="."]
+[node name="Trail2D" type="Line2D" parent="." unique_id=1633176298]
 width = 8.0
 gradient = SubResource("Gradient_qihq8")
 script = ExtResource("4_gkdrt")
