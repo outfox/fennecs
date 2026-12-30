@@ -4,7 +4,21 @@ order: 5
 description: 'Delegate signatures for fennecs Stream runners - ComponentAction, EntityComponentAction, and MemoryAction, with uniform variants for passing data in.'
 ---
 # Delegates
-Runner methods on Steam Queries expect delegates (Actions) to call. The delegate signatures mirror the count and order of the Query's Stream Types.
+Streams take one to five components. The delegate suffix for `For` and `Job` describes
+the component parameters in order. `I` means `in`, `R` means `ref`, and `O` means `out`.
+All-`ref` delegates keep their unsuffixed names. Lambdas and method groups work directly.
+
+```cs
+ComponentActionIRO<int, long, bool> apply = (in int delta, ref long total, out bool active) =>
+{
+    total += delta;
+    active = total > 0;
+};
+world.Stream<int, long, bool>().Job(apply);
+```
+
+[Choose component access](Stream.For.md#choosing-component-access) the same way for
+filtered runners. When passing both `included` and `excluded`, use the same signature.
 
 ## `ComponentAction<>` and `UniformComponentAction<>`
 These are invoked by [`Stream<>.For`](Stream.For.md) and [`Stream<>.Job`](Stream.Job.md). The Uniforms are contravariant, which helps with code reuse when you refactor your anonymous, named, or static method signatures to take broader data types.

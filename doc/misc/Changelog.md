@@ -58,10 +58,15 @@ Here be ~~dragons~~ more foxes. *What did you expect?*
   Matching is allocation-free and several times faster in Archetype-rich Worlds; wildcard semantics are
   unchanged.
 - ✨ **`Match.Family`** (0.8.0) matches plain components of a base class and its descendants.
-  `Stream.For` accepts mixed `in` and `ref` parameters. Pass a family slot by `in` to access
-  each matching component while updating other slots by `ref`. Enumeration works too.
+  Pass family slots by `in` to `Stream.For` or enumerate to visit each matching component.
   Family streams reject `Job`, `Raw`, `Blit` and filtered views.
   ([documentation](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family))
+- **Breaking in 0.8.0**. `For` and `Job`, including filtered runners, accept up to five
+  components in order. Put `in` inputs first, then `ref` updates, then `out` replacements.
+  Reorder types, matches and parameters together.
+  Unused delegate permutations, including mixed memory delegates, have been removed.
+  [Access modes](/docs/Basic/Streams/Stream.For.md#choosing-component-access) ·
+  [Extra components](/docs/Basic/Streams/index.md#need-a-sixth-component)
 - Stream runners return their own Stream, allowing chaining operations.
 - Chunked Component Storage (global, or maybe each World may have its own chunk size)
 - `Match.Object` becomes internal / deprecated, use `Link.Any` instead.

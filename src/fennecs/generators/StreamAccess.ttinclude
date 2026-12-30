@@ -1,0 +1,25 @@
+<#+
+    const int maxArity = 5;
+
+    string GenList(string prefix, int count, string separator = ", ", string suffix = "") =>
+        string.Join(separator, Enumerable.Range(0, count).Select(i => $"{prefix}{i}{suffix}"));
+
+    string FormatList(int count, string format, string separator = ", ") =>
+        string.Join(separator, Enumerable.Range(0, count).Select(i => string.Format(format, i)));
+
+    string GenTypeList(int n) => GenList("C", n);
+    string GenWhereList(int n) => FormatList(n, "where C{0} : notnull", Environment.NewLine + "    ");
+
+    // Each pair of boundaries gives one ordered sequence of inputs, updates and outputs.
+    System.Collections.Generic.IEnumerable<string> AccessKeys(int n)
+    {
+        for (var reads = 0; reads <= n; reads++)
+        for (var outputs = 0; outputs <= n - reads; outputs++)
+        {
+            var updates = n - reads - outputs;
+            yield return new string('I', reads) + new string('R', updates) + new string('O', outputs);
+        }
+    }
+
+    string Modifier(char access) => access == 'I' ? "in" : access == 'O' ? "out" : "ref";
+#>

@@ -22,7 +22,6 @@ namespace fennecs
     /// </remarks>
     public readonly struct FilteredStream<C0>
         : IEnumerable<(Entity, C0)>
-        
     where C0 : notnull
     {
         #region Fields & Properties
@@ -154,6 +153,138 @@ namespace fennecs
             return count;
         }
         #endregion
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionO<C0> action) =>
+            For(action, Stream<C0>.AdaptO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionO<C0> included, ComponentActionO<C0> excluded) =>
+            ForDual(included, excluded, Stream<C0>.AdaptO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionO<C0> action) =>
+            Job(action, Stream<C0>.AdaptO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionO<C0> included, ComponentActionO<C0> excluded) =>
+            JobDual(included, excluded, Stream<C0>.AdaptO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionO<C0> action) =>
+            For(action, Stream<C0>.AdaptEntityO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionO<C0> included, EntityComponentActionO<C0> excluded) =>
+            ForDual(included, excluded, Stream<C0>.AdaptEntityO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionO<U, C0> action) =>
+            For((action, uniform), Stream<C0>.AdaptUniformO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionO<U, C0> included, UniformComponentActionO<U, C0> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0>.AdaptUniformO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionO<U, C0> action) =>
+            Job((action, uniform), Stream<C0>.AdaptUniformO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionO<U, C0> included, UniformComponentActionO<U, C0> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0>.AdaptUniformO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionO<U, C0> action) =>
+            For((action, uniform), Stream<C0>.AdaptUniformEntityO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionO<U, C0> included, UniformEntityComponentActionO<U, C0> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0>.AdaptUniformEntityO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionI<C0> action) =>
+            For(action, Stream<C0>.AdaptI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionI<C0> included, ComponentActionI<C0> excluded) =>
+            ForDual(included, excluded, Stream<C0>.AdaptI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionI<C0> action) =>
+            Job(action, Stream<C0>.AdaptI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionI<C0> included, ComponentActionI<C0> excluded) =>
+            JobDual(included, excluded, Stream<C0>.AdaptI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionI<C0> action) =>
+            For(action, Stream<C0>.AdaptEntityI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionI<C0> included, EntityComponentActionI<C0> excluded) =>
+            ForDual(included, excluded, Stream<C0>.AdaptEntityI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionI<U, C0> action) =>
+            For((action, uniform), Stream<C0>.AdaptUniformI<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionI<U, C0> included, UniformComponentActionI<U, C0> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0>.AdaptUniformI<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionI<U, C0> action) =>
+            Job((action, uniform), Stream<C0>.AdaptUniformI<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionI<U, C0> included, UniformComponentActionI<U, C0> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0>.AdaptUniformI<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionI<U, C0> action) =>
+            For((action, uniform), Stream<C0>.AdaptUniformEntityI<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionI<U, C0> included, UniformEntityComponentActionI<U, C0> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0>.AdaptUniformEntityI<U>());
+
+        private void ForDual<T>(T included, T excluded, UniformComponentAction<T, C0> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0> invoke) pair, ref C0 c0) => pair.invoke(pair.included, ref c0),
+                static ((T included, T excluded, UniformComponentAction<T, C0> invoke) pair, ref C0 c0) => pair.invoke(pair.excluded, ref c0));
+
+        private void ForDual<T>(T included, T excluded, UniformEntityComponentAction<T, C0> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0> invoke) pair, in EntityRef e, ref C0 c0) => pair.invoke(pair.included, in e, ref c0),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0> invoke) pair, in EntityRef e, ref C0 c0) => pair.invoke(pair.excluded, in e, ref c0));
+
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        private void JobDual<T>(T included, T excluded, UniformComponentAction<T, C0> invoke) =>
+            Job((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0> invoke) pair, ref C0 c0) => pair.invoke(pair.included, ref c0),
+                static ((T included, T excluded, UniformComponentAction<T, C0> invoke) pair, ref C0 c0) => pair.invoke(pair.excluded, ref c0));
 
         #region For
         /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
@@ -851,7 +982,6 @@ namespace fennecs
     /// </remarks>
     public readonly struct FilteredStream<C0, C1>
         : IEnumerable<(Entity, C0, C1)>
-        
     where C0 : notnull
     where C1 : notnull
     {
@@ -994,6 +1124,318 @@ namespace fennecs
             return count;
         }
         #endregion
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRO<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRO<C0, C1> included, ComponentActionRO<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRO<C0, C1> action) =>
+            Job(action, Stream<C0, C1>.AdaptRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRO<C0, C1> included, ComponentActionRO<C0, C1> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1>.AdaptRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRO<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptEntityRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRO<C0, C1> included, EntityComponentActionRO<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptEntityRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRO<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRO<U, C0, C1> included, UniformComponentActionRO<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRO<U, C0, C1> action) =>
+            Job((action, uniform), Stream<C0, C1>.AdaptUniformRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRO<U, C0, C1> included, UniformComponentActionRO<U, C0, C1> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRO<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformEntityRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRO<U, C0, C1> included, UniformEntityComponentActionRO<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformEntityRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOO<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOO<C0, C1> included, ComponentActionOO<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOO<C0, C1> action) =>
+            Job(action, Stream<C0, C1>.AdaptOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOO<C0, C1> included, ComponentActionOO<C0, C1> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1>.AdaptOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOO<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptEntityOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOO<C0, C1> included, EntityComponentActionOO<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptEntityOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOO<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOO<U, C0, C1> included, UniformComponentActionOO<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOO<U, C0, C1> action) =>
+            Job((action, uniform), Stream<C0, C1>.AdaptUniformOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOO<U, C0, C1> included, UniformComponentActionOO<U, C0, C1> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOO<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformEntityOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOO<U, C0, C1> included, UniformEntityComponentActionOO<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformEntityOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIR<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIR<C0, C1> included, ComponentActionIR<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIR<C0, C1> action) =>
+            Job(action, Stream<C0, C1>.AdaptIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIR<C0, C1> included, ComponentActionIR<C0, C1> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1>.AdaptIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIR<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptEntityIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIR<C0, C1> included, EntityComponentActionIR<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptEntityIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIR<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIR<U, C0, C1> included, UniformComponentActionIR<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIR<U, C0, C1> action) =>
+            Job((action, uniform), Stream<C0, C1>.AdaptUniformIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIR<U, C0, C1> included, UniformComponentActionIR<U, C0, C1> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIR<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformEntityIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIR<U, C0, C1> included, UniformEntityComponentActionIR<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformEntityIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIO<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIO<C0, C1> included, ComponentActionIO<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIO<C0, C1> action) =>
+            Job(action, Stream<C0, C1>.AdaptIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIO<C0, C1> included, ComponentActionIO<C0, C1> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1>.AdaptIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIO<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptEntityIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIO<C0, C1> included, EntityComponentActionIO<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptEntityIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIO<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIO<U, C0, C1> included, UniformComponentActionIO<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIO<U, C0, C1> action) =>
+            Job((action, uniform), Stream<C0, C1>.AdaptUniformIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIO<U, C0, C1> included, UniformComponentActionIO<U, C0, C1> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIO<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformEntityIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIO<U, C0, C1> included, UniformEntityComponentActionIO<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformEntityIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionII<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionII<C0, C1> included, ComponentActionII<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionII<C0, C1> action) =>
+            Job(action, Stream<C0, C1>.AdaptII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionII<C0, C1> included, ComponentActionII<C0, C1> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1>.AdaptII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionII<C0, C1> action) =>
+            For(action, Stream<C0, C1>.AdaptEntityII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionII<C0, C1> included, EntityComponentActionII<C0, C1> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1>.AdaptEntityII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionII<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionII<U, C0, C1> included, UniformComponentActionII<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionII<U, C0, C1> action) =>
+            Job((action, uniform), Stream<C0, C1>.AdaptUniformII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionII<U, C0, C1> included, UniformComponentActionII<U, C0, C1> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionII<U, C0, C1> action) =>
+            For((action, uniform), Stream<C0, C1>.AdaptUniformEntityII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionII<U, C0, C1> included, UniformEntityComponentActionII<U, C0, C1> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1>.AdaptUniformEntityII<U>());
+
+        private void ForDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1> invoke) pair, ref C0 c0, ref C1 c1) => pair.invoke(pair.included, ref c0, ref c1),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1> invoke) pair, ref C0 c0, ref C1 c1) => pair.invoke(pair.excluded, ref c0, ref c1));
+
+        private void ForDual<T>(T included, T excluded, UniformEntityComponentAction<T, C0, C1> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1) => pair.invoke(pair.included, in e, ref c0, ref c1),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1) => pair.invoke(pair.excluded, in e, ref c0, ref c1));
+
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        private void JobDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1> invoke) =>
+            Job((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1> invoke) pair, ref C0 c0, ref C1 c1) => pair.invoke(pair.included, ref c0, ref c1),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1> invoke) pair, ref C0 c0, ref C1 c1) => pair.invoke(pair.excluded, ref c0, ref c1));
 
         #region For
         /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
@@ -1703,7 +2145,6 @@ namespace fennecs
     /// </remarks>
     public readonly struct FilteredStream<C0, C1, C2>
         : IEnumerable<(Entity, C0, C1, C2)>
-        
     where C0 : notnull
     where C1 : notnull
     where C2 : notnull
@@ -1857,6 +2298,562 @@ namespace fennecs
             return count;
         }
         #endregion
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRO<C0, C1, C2> included, ComponentActionRRO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRO<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRO<C0, C1, C2> included, ComponentActionRRO<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRO<C0, C1, C2> included, EntityComponentActionRRO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRO<U, C0, C1, C2> included, UniformComponentActionRRO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRO<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRO<U, C0, C1, C2> included, UniformComponentActionRRO<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRO<U, C0, C1, C2> included, UniformEntityComponentActionRRO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionROO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionROO<C0, C1, C2> included, ComponentActionROO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROO<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROO<C0, C1, C2> included, ComponentActionROO<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionROO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionROO<C0, C1, C2> included, EntityComponentActionROO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROO<U, C0, C1, C2> included, UniformComponentActionROO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROO<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROO<U, C0, C1, C2> included, UniformComponentActionROO<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROO<U, C0, C1, C2> included, UniformEntityComponentActionROO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOOO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOOO<C0, C1, C2> included, ComponentActionOOO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOO<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOO<C0, C1, C2> included, ComponentActionOOO<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOOO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOOO<C0, C1, C2> included, EntityComponentActionOOO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOO<U, C0, C1, C2> included, UniformComponentActionOOO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOO<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOO<U, C0, C1, C2> included, UniformComponentActionOOO<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOO<U, C0, C1, C2> included, UniformEntityComponentActionOOO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRR<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRR<C0, C1, C2> included, ComponentActionIRR<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRR<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRR<C0, C1, C2> included, ComponentActionIRR<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRR<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRR<C0, C1, C2> included, EntityComponentActionIRR<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRR<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRR<U, C0, C1, C2> included, UniformComponentActionIRR<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRR<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRR<U, C0, C1, C2> included, UniformComponentActionIRR<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRR<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRR<U, C0, C1, C2> included, UniformEntityComponentActionIRR<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRO<C0, C1, C2> included, ComponentActionIRO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRO<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRO<C0, C1, C2> included, ComponentActionIRO<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRO<C0, C1, C2> included, EntityComponentActionIRO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRO<U, C0, C1, C2> included, UniformComponentActionIRO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRO<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRO<U, C0, C1, C2> included, UniformComponentActionIRO<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRO<U, C0, C1, C2> included, UniformEntityComponentActionIRO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOO<C0, C1, C2> included, ComponentActionIOO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOO<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOO<C0, C1, C2> included, ComponentActionIOO<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOO<C0, C1, C2> included, EntityComponentActionIOO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOO<U, C0, C1, C2> included, UniformComponentActionIOO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOO<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOO<U, C0, C1, C2> included, UniformComponentActionIOO<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOO<U, C0, C1, C2> included, UniformEntityComponentActionIOO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIR<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIR<C0, C1, C2> included, ComponentActionIIR<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIR<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIR<C0, C1, C2> included, ComponentActionIIR<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIR<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIR<C0, C1, C2> included, EntityComponentActionIIR<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIR<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIR<U, C0, C1, C2> included, UniformComponentActionIIR<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIR<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIR<U, C0, C1, C2> included, UniformComponentActionIIR<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIR<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIR<U, C0, C1, C2> included, UniformEntityComponentActionIIR<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIO<C0, C1, C2> included, ComponentActionIIO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIO<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIO<C0, C1, C2> included, ComponentActionIIO<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIO<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIO<C0, C1, C2> included, EntityComponentActionIIO<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIO<U, C0, C1, C2> included, UniformComponentActionIIO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIO<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIO<U, C0, C1, C2> included, UniformComponentActionIIO<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIO<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIO<U, C0, C1, C2> included, UniformEntityComponentActionIIO<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIII<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIII<C0, C1, C2> included, ComponentActionIII<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIII<C0, C1, C2> action) =>
+            Job(action, Stream<C0, C1, C2>.AdaptIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIII<C0, C1, C2> included, ComponentActionIII<C0, C1, C2> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2>.AdaptIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIII<C0, C1, C2> action) =>
+            For(action, Stream<C0, C1, C2>.AdaptEntityIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIII<C0, C1, C2> included, EntityComponentActionIII<C0, C1, C2> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2>.AdaptEntityIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIII<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIII<U, C0, C1, C2> included, UniformComponentActionIII<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIII<U, C0, C1, C2> action) =>
+            Job((action, uniform), Stream<C0, C1, C2>.AdaptUniformIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIII<U, C0, C1, C2> included, UniformComponentActionIII<U, C0, C1, C2> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIII<U, C0, C1, C2> action) =>
+            For((action, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIII<U, C0, C1, C2> included, UniformEntityComponentActionIII<U, C0, C1, C2> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2>.AdaptUniformEntityIII<U>());
+
+        private void ForDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.included, ref c0, ref c1, ref c2),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2));
+
+        private void ForDual<T>(T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.included, in e, ref c0, ref c1, ref c2),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.excluded, in e, ref c0, ref c1, ref c2));
+
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        private void JobDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) =>
+            Job((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.included, ref c0, ref c1, ref c2),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2));
 
         #region For
         /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
@@ -2578,7 +3575,6 @@ namespace fennecs
     /// </remarks>
     public readonly struct FilteredStream<C0, C1, C2, C3>
         : IEnumerable<(Entity, C0, C1, C2, C3)>
-        
     where C0 : notnull
     where C1 : notnull
     where C2 : notnull
@@ -2743,6 +3739,870 @@ namespace fennecs
             return count;
         }
         #endregion
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRRO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRRO<C0, C1, C2, C3> included, ComponentActionRRRO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRRO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRRO<C0, C1, C2, C3> included, ComponentActionRRRO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRRO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRRO<C0, C1, C2, C3> included, EntityComponentActionRRRO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRRO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRRO<U, C0, C1, C2, C3> included, UniformComponentActionRRRO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRRO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRRO<U, C0, C1, C2, C3> included, UniformComponentActionRRRO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRRO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRRO<U, C0, C1, C2, C3> included, UniformEntityComponentActionRRRO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRROO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRROO<C0, C1, C2, C3> included, ComponentActionRROO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRROO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRROO<C0, C1, C2, C3> included, ComponentActionRROO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRROO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRROO<C0, C1, C2, C3> included, EntityComponentActionRROO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRROO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRROO<U, C0, C1, C2, C3> included, UniformComponentActionRROO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRROO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRROO<U, C0, C1, C2, C3> included, UniformComponentActionRROO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRROO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRROO<U, C0, C1, C2, C3> included, UniformEntityComponentActionRROO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionROOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionROOO<C0, C1, C2, C3> included, ComponentActionROOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROOO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROOO<C0, C1, C2, C3> included, ComponentActionROOO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionROOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionROOO<C0, C1, C2, C3> included, EntityComponentActionROOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROOO<U, C0, C1, C2, C3> included, UniformComponentActionROOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROOO<U, C0, C1, C2, C3> included, UniformComponentActionROOO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROOO<U, C0, C1, C2, C3> included, UniformEntityComponentActionROOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOOOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOOOO<C0, C1, C2, C3> included, ComponentActionOOOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOOO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOOO<C0, C1, C2, C3> included, ComponentActionOOOO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOOOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOOOO<C0, C1, C2, C3> included, EntityComponentActionOOOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOOO<U, C0, C1, C2, C3> included, UniformComponentActionOOOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOOO<U, C0, C1, C2, C3> included, UniformComponentActionOOOO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOOO<U, C0, C1, C2, C3> included, UniformEntityComponentActionOOOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRR<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRR<C0, C1, C2, C3> included, ComponentActionIRRR<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRR<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRR<C0, C1, C2, C3> included, ComponentActionIRRR<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRR<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRR<C0, C1, C2, C3> included, EntityComponentActionIRRR<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRR<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRR<U, C0, C1, C2, C3> included, UniformComponentActionIRRR<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRR<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRR<U, C0, C1, C2, C3> included, UniformComponentActionIRRR<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRR<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRR<U, C0, C1, C2, C3> included, UniformEntityComponentActionIRRR<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRO<C0, C1, C2, C3> included, ComponentActionIRRO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRO<C0, C1, C2, C3> included, ComponentActionIRRO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRO<C0, C1, C2, C3> included, EntityComponentActionIRRO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRO<U, C0, C1, C2, C3> included, UniformComponentActionIRRO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRO<U, C0, C1, C2, C3> included, UniformComponentActionIRRO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRO<U, C0, C1, C2, C3> included, UniformEntityComponentActionIRRO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIROO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIROO<C0, C1, C2, C3> included, ComponentActionIROO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIROO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIROO<C0, C1, C2, C3> included, ComponentActionIROO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIROO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIROO<C0, C1, C2, C3> included, EntityComponentActionIROO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIROO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIROO<U, C0, C1, C2, C3> included, UniformComponentActionIROO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIROO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIROO<U, C0, C1, C2, C3> included, UniformComponentActionIROO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIROO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIROO<U, C0, C1, C2, C3> included, UniformEntityComponentActionIROO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOOO<C0, C1, C2, C3> included, ComponentActionIOOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOOO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOOO<C0, C1, C2, C3> included, ComponentActionIOOO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOOO<C0, C1, C2, C3> included, EntityComponentActionIOOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOOO<U, C0, C1, C2, C3> included, UniformComponentActionIOOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOOO<U, C0, C1, C2, C3> included, UniformComponentActionIOOO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOOO<U, C0, C1, C2, C3> included, UniformEntityComponentActionIOOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRR<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRR<C0, C1, C2, C3> included, ComponentActionIIRR<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRR<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRR<C0, C1, C2, C3> included, ComponentActionIIRR<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRR<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRR<C0, C1, C2, C3> included, EntityComponentActionIIRR<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRR<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRR<U, C0, C1, C2, C3> included, UniformComponentActionIIRR<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRR<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRR<U, C0, C1, C2, C3> included, UniformComponentActionIIRR<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRR<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRR<U, C0, C1, C2, C3> included, UniformEntityComponentActionIIRR<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRO<C0, C1, C2, C3> included, ComponentActionIIRO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRO<C0, C1, C2, C3> included, ComponentActionIIRO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRO<C0, C1, C2, C3> included, EntityComponentActionIIRO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRO<U, C0, C1, C2, C3> included, UniformComponentActionIIRO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRO<U, C0, C1, C2, C3> included, UniformComponentActionIIRO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRO<U, C0, C1, C2, C3> included, UniformEntityComponentActionIIRO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIOO<C0, C1, C2, C3> included, ComponentActionIIOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIOO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIOO<C0, C1, C2, C3> included, ComponentActionIIOO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIOO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIOO<C0, C1, C2, C3> included, EntityComponentActionIIOO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIOO<U, C0, C1, C2, C3> included, UniformComponentActionIIOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIOO<U, C0, C1, C2, C3> included, UniformComponentActionIIOO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIOO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIOO<U, C0, C1, C2, C3> included, UniformEntityComponentActionIIOO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIR<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIR<C0, C1, C2, C3> included, ComponentActionIIIR<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIR<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIR<C0, C1, C2, C3> included, ComponentActionIIIR<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIR<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIR<C0, C1, C2, C3> included, EntityComponentActionIIIR<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIR<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIR<U, C0, C1, C2, C3> included, UniformComponentActionIIIR<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIR<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIR<U, C0, C1, C2, C3> included, UniformComponentActionIIIR<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIR<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIR<U, C0, C1, C2, C3> included, UniformEntityComponentActionIIIR<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIO<C0, C1, C2, C3> included, ComponentActionIIIO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIO<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIO<C0, C1, C2, C3> included, ComponentActionIIIO<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIO<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIO<C0, C1, C2, C3> included, EntityComponentActionIIIO<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIO<U, C0, C1, C2, C3> included, UniformComponentActionIIIO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIO<U, C0, C1, C2, C3> included, UniformComponentActionIIIO<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIO<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIO<U, C0, C1, C2, C3> included, UniformEntityComponentActionIIIO<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(ComponentActionIIII<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(ComponentActionIIII<C0, C1, C2, C3> included, ComponentActionIIII<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIII<C0, C1, C2, C3> action) =>
+            Job(action, Stream<C0, C1, C2, C3>.AdaptIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIII<C0, C1, C2, C3> included, ComponentActionIIII<C0, C1, C2, C3> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(EntityComponentActionIIII<C0, C1, C2, C3> action) =>
+            For(action, Stream<C0, C1, C2, C3>.AdaptEntityIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(EntityComponentActionIIII<C0, C1, C2, C3> included, EntityComponentActionIIII<C0, C1, C2, C3> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3>.AdaptEntityIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformComponentActionIIII<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformComponentActionIIII<U, C0, C1, C2, C3> included, UniformComponentActionIIII<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIII<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIII<U, C0, C1, C2, C3> included, UniformComponentActionIIII<U, C0, C1, C2, C3> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIII<U, C0, C1, C2, C3> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIII<U, C0, C1, C2, C3> included, UniformEntityComponentActionIIII<U, C0, C1, C2, C3> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3>.AdaptUniformEntityIIII<U>());
+
+        private void ForDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.included, ref c0, ref c1, ref c2, ref c3),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2, ref c3));
+
+        private void ForDual<T>(T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2, C3> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2, C3> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.included, in e, ref c0, ref c1, ref c2, ref c3),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2, C3> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.excluded, in e, ref c0, ref c1, ref c2, ref c3));
+
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        private void JobDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) =>
+            Job((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.included, ref c0, ref c1, ref c2, ref c3),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2, ref c3));
 
         #region For
         /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
@@ -3476,7 +5336,6 @@ namespace fennecs
     /// </remarks>
     public readonly struct FilteredStream<C0, C1, C2, C3, C4>
         : IEnumerable<(Entity, C0, C1, C2, C3, C4)>
-        
     where C0 : notnull
     where C1 : notnull
     where C2 : notnull
@@ -3652,6 +5511,1242 @@ namespace fennecs
             return count;
         }
         #endregion
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRRRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRRRO<C0, C1, C2, C3, C4> included, ComponentActionRRRRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRRRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRRRO<C0, C1, C2, C3, C4> included, ComponentActionRRRRO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRRRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRRRO<C0, C1, C2, C3, C4> included, EntityComponentActionRRRRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRRRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRRRO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionRRRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRROO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRRROO<C0, C1, C2, C3, C4> included, ComponentActionRRROO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRROO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRROO<C0, C1, C2, C3, C4> included, ComponentActionRRROO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRROO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRRROO<C0, C1, C2, C3, C4> included, EntityComponentActionRRROO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> included, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> included, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRROO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRROO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionRRROO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRROOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionRROOO<C0, C1, C2, C3, C4> included, ComponentActionRROOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRROOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRROOO<C0, C1, C2, C3, C4> included, ComponentActionRROOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRROOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionRROOO<C0, C1, C2, C3, C4> included, EntityComponentActionRROOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRROOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRROOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionRROOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionROOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionROOOO<C0, C1, C2, C3, C4> included, ComponentActionROOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROOOO<C0, C1, C2, C3, C4> included, ComponentActionROOOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionROOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionROOOO<C0, C1, C2, C3, C4> included, EntityComponentActionROOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROOOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionROOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOOOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(ComponentActionOOOOO<C0, C1, C2, C3, C4> included, ComponentActionOOOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOOOO<C0, C1, C2, C3, C4> included, ComponentActionOOOOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOOOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For(EntityComponentActionOOOOO<C0, C1, C2, C3, C4> included, EntityComponentActionOOOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOOOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionOOOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRRR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRRR<C0, C1, C2, C3, C4> included, ComponentActionIRRRR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRRR<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRRR<C0, C1, C2, C3, C4> included, ComponentActionIRRRR<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRRR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRRR<C0, C1, C2, C3, C4> included, EntityComponentActionIRRRR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRRR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRRR<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIRRRR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRRRO<C0, C1, C2, C3, C4> included, ComponentActionIRRRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRRO<C0, C1, C2, C3, C4> included, ComponentActionIRRRO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRRO<C0, C1, C2, C3, C4> included, EntityComponentActionIRRRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRRO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIRRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRROO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRROO<C0, C1, C2, C3, C4> included, ComponentActionIRROO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRROO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRROO<C0, C1, C2, C3, C4> included, ComponentActionIRROO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRROO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRROO<C0, C1, C2, C3, C4> included, EntityComponentActionIRROO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRROO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRROO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIRROO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIROOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIROOO<C0, C1, C2, C3, C4> included, ComponentActionIROOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIROOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIROOO<C0, C1, C2, C3, C4> included, ComponentActionIROOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIROOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIROOO<C0, C1, C2, C3, C4> included, EntityComponentActionIROOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIROOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIROOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIROOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOOOO<C0, C1, C2, C3, C4> included, ComponentActionIOOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOOOO<C0, C1, C2, C3, C4> included, ComponentActionIOOOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOOOO<C0, C1, C2, C3, C4> included, EntityComponentActionIOOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOOOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIOOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRRR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRRR<C0, C1, C2, C3, C4> included, ComponentActionIIRRR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRRR<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRRR<C0, C1, C2, C3, C4> included, ComponentActionIIRRR<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRRR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRRR<C0, C1, C2, C3, C4> included, EntityComponentActionIIRRR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRRR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRRR<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIRRR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIRRO<C0, C1, C2, C3, C4> included, ComponentActionIIRRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRRO<C0, C1, C2, C3, C4> included, ComponentActionIIRRO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRRO<C0, C1, C2, C3, C4> included, EntityComponentActionIIRRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRRO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIRRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIROO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIROO<C0, C1, C2, C3, C4> included, ComponentActionIIROO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIROO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIROO<C0, C1, C2, C3, C4> included, ComponentActionIIROO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIROO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIROO<C0, C1, C2, C3, C4> included, EntityComponentActionIIROO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIROO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIROO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIROO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIOOO<C0, C1, C2, C3, C4> included, ComponentActionIIOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIOOO<C0, C1, C2, C3, C4> included, ComponentActionIIOOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIOOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIOOO<C0, C1, C2, C3, C4> included, EntityComponentActionIIOOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIOOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIOOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIOOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIRR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIRR<C0, C1, C2, C3, C4> included, ComponentActionIIIRR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIRR<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIRR<C0, C1, C2, C3, C4> included, ComponentActionIIIRR<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIRR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIRR<C0, C1, C2, C3, C4> included, EntityComponentActionIIIRR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIRR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIRR<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIIRR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIRO<C0, C1, C2, C3, C4> included, ComponentActionIIIRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIRO<C0, C1, C2, C3, C4> included, ComponentActionIIIRO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIRO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIRO<C0, C1, C2, C3, C4> included, EntityComponentActionIIIRO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIRO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIRO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIIRO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(ComponentActionIIIOO<C0, C1, C2, C3, C4> included, ComponentActionIIIOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIOO<C0, C1, C2, C3, C4> included, ComponentActionIIIOO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIOO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIOO<C0, C1, C2, C3, C4> included, EntityComponentActionIIIOO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIOO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIOO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIIOO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(ComponentActionIIIIR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(ComponentActionIIIIR<C0, C1, C2, C3, C4> included, ComponentActionIIIIR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIIIR<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIIIR<C0, C1, C2, C3, C4> included, ComponentActionIIIIR<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(EntityComponentActionIIIIR<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(EntityComponentActionIIIIR<C0, C1, C2, C3, C4> included, EntityComponentActionIIIIR<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIIR<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIIR<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIIIR<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(ComponentActionIIIIO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(ComponentActionIIIIO<C0, C1, C2, C3, C4> included, ComponentActionIIIIO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIIIO<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIIIO<C0, C1, C2, C3, C4> included, ComponentActionIIIIO<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(EntityComponentActionIIIIO<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For(EntityComponentActionIIIIO<C0, C1, C2, C3, C4> included, EntityComponentActionIIIIO<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIIO<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIIO<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIIIO<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For(ComponentActionIIIII<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For(ComponentActionIIIII<C0, C1, C2, C3, C4> included, ComponentActionIIIII<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void Job(ComponentActionIIIII<C0, C1, C2, C3, C4> action) =>
+            Job(action, Stream<C0, C1, C2, C3, C4>.AdaptIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void Job(ComponentActionIIIII<C0, C1, C2, C3, C4> included, ComponentActionIIIII<C0, C1, C2, C3, C4> excluded) =>
+            JobDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For(EntityComponentActionIIIII<C0, C1, C2, C3, C4> action) =>
+            For(action, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For(EntityComponentActionIIIII<C0, C1, C2, C3, C4> included, EntityComponentActionIIIII<C0, C1, C2, C3, C4> excluded) =>
+            ForDual(included, excluded, Stream<C0, C1, C2, C3, C4>.AdaptEntityIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For<U>(U uniform, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For<U>(U uniform, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void Job<U>(U uniform, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void Job<U>(U uniform, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> included, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> excluded) =>
+            JobDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformIIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIII<U, C0, C1, C2, C3, C4> action) =>
+            For((action, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIII<U, C0, C1, C2, C3, C4> included, UniformEntityComponentActionIIIII<U, C0, C1, C2, C3, C4> excluded) =>
+            ForDual((included, uniform), (excluded, uniform), Stream<C0, C1, C2, C3, C4>.AdaptUniformEntityIIIII<U>());
+
+        private void ForDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.included, ref c0, ref c1, ref c2, ref c3, ref c4),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2, ref c3, ref c4));
+
+        private void ForDual<T>(T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2, C3, C4> invoke) =>
+            For((included, excluded, invoke),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.included, in e, ref c0, ref c1, ref c2, ref c3, ref c4),
+                static ((T included, T excluded, UniformEntityComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.excluded, in e, ref c0, ref c1, ref c2, ref c3, ref c4));
+
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        private void JobDual<T>(T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) =>
+            Job((included, excluded, invoke),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.included, ref c0, ref c1, ref c2, ref c3, ref c4),
+                static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2, ref c3, ref c4));
 
         #region For
         /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>

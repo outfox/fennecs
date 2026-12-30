@@ -16,7 +16,13 @@ Takes a [`ComponentAction`](Delegates.md#ComponentAction-and-UniformComponentAct
 > Sometimes, mommy and daddy foxes want to be on separate CPU cores. That doesn't mean they don't love each other anymore! It only means that if you ~~can keep a secret~~ have **lots and lots** of entities in large Archetypes, you might get ~~a new action figure~~ performance gains tomorrow!
 
 ### Basic Syntax
-The nice part is, you can easily swap out `Stream.Job` for `Stream.For` and vice versa. There are optional parameters to optimize how the work is split up that you can use later to fine-tune your runtime performance.
+Use the same [component access order](Stream.For.md#choosing-component-access) as
+`For`, including on a filtered stream. Use exact matches for every slot.
+`Job` rejects wildcard and family streams and has no `EntityRef` overload.
+
+```cs
+world.Stream<int, long>().Job(static (in int x, out long square) => square = (long)x * x);
+```
 
 ::: code-group
 

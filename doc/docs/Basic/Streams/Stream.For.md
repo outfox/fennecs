@@ -1,7 +1,7 @@
 ---
 title: 🥇For
 order: 1
-description: 'Stream.For runs your delegate for every Entity in a fennecs Query on the calling thread, with in or ref component parameters, uniforms, and EntityRef access.'
+description: 'Stream.For runs your delegate for every Entity in a fennecs Query on the calling thread, with in, ref or out component parameters, uniforms, and EntityRef access.'
 ---
 
 # FOR: Flexible Query Workloads
@@ -53,10 +53,33 @@ myStream.For(
 ```
 :::
 
-### Mixing `in` and `ref`
+### Choosing component access
 
-Choose access per component. Use `in` to read a slot and `ref` to write it. This works with
-uniforms and `EntityRef` too. A [family](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family)
+Put the optional uniform first, then the optional `in EntityRef`, then one to five
+components. Put `in` inputs first, followed by `ref` updates and then `out` outputs.
+You can omit any group. When changing access, reorder the stream types, their `Match`
+arguments and the callback parameters together. A trailing `in` after `ref` can bind to
+a writable overload with C# warning CS9198.
+
+| Parameter | What the callback can do |
+| --- | --- |
+| `in` | Read the slot. For a class, the object's members can still change. |
+| `ref` | Read and update the slot in place. |
+| `out` | Assign a replacement on every normal return. The callback cannot read the old value through this parameter. |
+
+```cs
+world.Stream<int, Health, bool>().For((in int damage, ref Health hp, out bool alive) =>
+{
+    hp.Value -= damage;
+    alive = hp.Value > 0;
+});
+```
+
+The entity must already have the output component. A filter can inspect its previous
+value, and skipped rows keep theirs. These access modes describe the callback today.
+They provide no snapshot or protection against aliasing through another slot.
+
+A [family](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family)
 parameter always takes `in`.
 
 ```cs

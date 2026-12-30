@@ -12,6 +12,11 @@ using System.Runtime.Versioning;
 
 namespace fennecs
 {
+    public static partial class Cross
+    {
+        internal const int MaxArity = 5;
+    }
+
     /// <summary>
     /// Auto-generated Stream with arity 1.
     /// </summary>
@@ -175,8 +180,101 @@ namespace fennecs
         }
         #endregion
 
-        #region For (in and mixed in/ref)
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionO<C0> action)
+        {
+            AssertNotFamily(1);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(out s0[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionO<C0>, C0> AdaptO() =>
+            static (ComponentActionO<C0> a, ref C0 c0) => a(out c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionO<C0> action) =>
+            Job(action, AdaptO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionO<C0> action)
+        {
+            AssertNotFamily(1);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), out s0[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionO<C0>, C0> AdaptEntityO() =>
+            static (EntityComponentActionO<C0> a, in EntityRef e, ref C0 c0) => a(in e, out c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionO<U, C0> action)
+        {
+            AssertNotFamily(1);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, out s0[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionO<U, C0> action, U uniform), C0> AdaptUniformO<U>() =>
+            static ((UniformComponentActionO<U, C0> action, U uniform) a, ref C0 c0) => a.action(a.uniform, out c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionO<U, C0> action) =>
+            Job((action, uniform), AdaptUniformO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionO<U, C0> action)
+        {
+            AssertNotFamily(1);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), out s0[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionO<U, C0> action, U uniform), C0> AdaptUniformEntityO<U>() =>
+            static ((UniformEntityComponentActionO<U, C0> action, U uniform) a, in EntityRef e, ref C0 c0) => a.action(a.uniform, in e, out c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(ComponentActionI<C0> action)
         {
@@ -194,7 +292,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionI<C0>, C0> AdaptI() =>
+            static (ComponentActionI<C0> a, ref C0 c0) => a(in c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionI<C0> action) =>
+            Job(action, AdaptI());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(EntityComponentActionI<C0> action)
         {
@@ -212,7 +319,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionI<C0>, C0> AdaptEntityI() =>
+            static (EntityComponentActionI<C0> a, in EntityRef e, ref C0 c0) => a(in e, in c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformComponentActionI<U, C0> action)
         {
@@ -230,7 +340,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionI<U, C0> action, U uniform), C0> AdaptUniformI<U>() =>
+            static ((UniformComponentActionI<U, C0> action, U uniform) a, ref C0 c0) => a.action(a.uniform, in c0);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionI<U, C0> action) =>
+            Job((action, uniform), AdaptUniformI<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformEntityComponentActionI<U, C0> action)
         {
@@ -248,10 +367,11 @@ namespace fennecs
             }
         }
 
-        #endregion
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionI<U, C0> action, U uniform), C0> AdaptUniformEntityI<U>() =>
+            static ((UniformEntityComponentActionI<U, C0> action, U uniform) a, in EntityRef e, ref C0 c0) => a.action(a.uniform, in e, in c0);
 
         #region Job
-        /// <inheritdoc cref="Stream{C0}.Job"/>
+        /// <inheritdoc cref="Stream{C0}.Job(ComponentAction{C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job(ComponentAction<C0> action)
         {
@@ -336,7 +456,7 @@ namespace fennecs
             Workloads.Rethrow(faults);
         }
 
-        /// <inheritdoc cref="Stream{C0}.Job{U}"/>
+        /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job<U>(U uniform, UniformComponentAction<U, C0> action)
         {
@@ -594,6 +714,192 @@ namespace fennecs
 
         #endregion
     }
+    public sealed partial class Archetype
+    {
+        internal Cross.Join<C0> CrossJoin<C0>(ReadOnlySpan<TypeExpression> streamTypes)
+            => IsEmpty ? default : new(this, streamTypes);
+    }
+
+    public static partial class Cross
+    {
+        internal readonly struct Join<C0> : IDisposable
+        {
+            private readonly int[] _counter;
+            private readonly int[] _limiter;
+            private readonly bool _populated;
+            private readonly PooledList<Storage<C0>> _storages0;
+            private readonly Storage<C0> _direct0;
+
+            internal Join(Archetype table, ReadOnlySpan<TypeExpression> types)
+            {
+                System.Diagnostics.Debug.Assert(types.Length == 1);
+                if (!types[0].isWildcard)
+                {
+                    _counter = _limiter = null!;
+                    _storages0 = null!;
+                    var has0 = table.TryGetStorage(types[0], out var storage0);
+                    _direct0 = has0 ? (Storage<C0>)storage0 : null!;
+                    _populated = has0;
+                    return;
+                }
+
+                _counter = ArrayPool.Rent(1);
+                _limiter = ArrayPool.Rent(1);
+                Array.Clear(_counter, 0, 1);
+                _direct0 = null!;
+                _storages0 = table.Match<C0>(types[0]);
+                _limiter[0] = _storages0.Count;
+                _populated = _limiter[0] > 0;
+            }
+
+            internal bool Empty => !_populated;
+
+            internal Storage<C0> Select => _counter is null
+                ? _direct0
+                : _storages0[_counter[0]];
+
+            internal (int[] Counter, int[] Limiter, IEnumerable[] Storages) TestState =>
+                (_counter, _limiter, [_storages0]);
+
+            internal bool Iterate() => _counter is not null &&
+                FullPermutation(_counter.AsSpan(0, 1), _limiter.AsSpan(0, 1));
+
+            public void Dispose()
+            {
+                if (_counter is null) return;
+                _storages0.Dispose();
+                ArrayPool.Return(_counter);
+                ArrayPool.Return(_limiter);
+            }
+        }
+    }
+
+    internal sealed class Work<C0> : Workload
+    {
+        public Memory<C0> Memory1;
+        public PooledList<Memory<C0>>? Segments;
+        public ComponentAction<C0> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var memory0 in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(ref s0[i]);
+        }
+    }
+
+    internal sealed class UniformWork<U, C0> : Workload
+    {
+        public Memory<C0> Memory1;
+        public U Uniform = default!;
+        public PooledList<Memory<C0>>? Segments;
+        public UniformComponentAction<U, C0> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var memory0 in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(Uniform, ref s0[i]);
+        }
+    }
+
+    internal sealed class DualWork<C0> : Workload
+    {
+        public Memory<C0> Memory1;
+        public FilterDelegate<C0> Pass = null!;
+        public ComponentAction<C0> Included = null!;
+        public ComponentAction<C0>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i])) Included(ref s0[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i])) Included(ref s0[i]);
+                else excluded(ref s0[i]);
+            }
+        }
+    }
+
+    internal sealed class UniformDualWork<U, C0> : Workload
+    {
+        public Memory<C0> Memory1;
+        public U Uniform = default!;
+        public FilterDelegate<C0> Pass = null!;
+        public UniformComponentAction<U, C0> Included = null!;
+        public UniformComponentAction<U, C0>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i])) Included(Uniform, ref s0[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i])) Included(Uniform, ref s0[i]);
+                else excluded(Uniform, ref s0[i]);
+            }
+        }
+    }
+
     /// <summary>
     /// Auto-generated Stream with arity 2.
     /// </summary>
@@ -769,8 +1075,203 @@ namespace fennecs
         }
         #endregion
 
-        #region For (in and mixed in/ref)
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRO<C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRO<C0, C1>, C0, C1> AdaptRO() =>
+            static (ComponentActionRO<C0, C1> a, ref C0 c0, ref C1 c1) => a(ref c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRO<C0, C1> action) =>
+            Job(action, AdaptRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRO<C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRO<C0, C1>, C0, C1> AdaptEntityRO() =>
+            static (EntityComponentActionRO<C0, C1> a, in EntityRef e, ref C0 c0, ref C1 c1) => a(in e, ref c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRO<U, C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRO<U, C0, C1> action, U uniform), C0, C1> AdaptUniformRO<U>() =>
+            static ((UniformComponentActionRO<U, C0, C1> action, U uniform) a, ref C0 c0, ref C1 c1) => a.action(a.uniform, ref c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRO<U, C0, C1> action) =>
+            Job((action, uniform), AdaptUniformRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRO<U, C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRO<U, C0, C1> action, U uniform), C0, C1> AdaptUniformEntityRO<U>() =>
+            static ((UniformEntityComponentActionRO<U, C0, C1> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1) => a.action(a.uniform, in e, ref c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionOO<C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(out s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionOO<C0, C1>, C0, C1> AdaptOO() =>
+            static (ComponentActionOO<C0, C1> a, ref C0 c0, ref C1 c1) => a(out c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOO<C0, C1> action) =>
+            Job(action, AdaptOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionOO<C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), out s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionOO<C0, C1>, C0, C1> AdaptEntityOO() =>
+            static (EntityComponentActionOO<C0, C1> a, in EntityRef e, ref C0 c0, ref C1 c1) => a(in e, out c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOO<U, C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, out s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionOO<U, C0, C1> action, U uniform), C0, C1> AdaptUniformOO<U>() =>
+            static ((UniformComponentActionOO<U, C0, C1> action, U uniform) a, ref C0 c0, ref C1 c1) => a.action(a.uniform, out c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOO<U, C0, C1> action) =>
+            Job((action, uniform), AdaptUniformOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOO<U, C0, C1> action)
+        {
+            AssertNotFamily(3);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), out s0[i], out s1[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionOO<U, C0, C1> action, U uniform), C0, C1> AdaptUniformEntityOO<U>() =>
+            static ((UniformEntityComponentActionOO<U, C0, C1> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1) => a.action(a.uniform, in e, out c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(ComponentActionIR<C0, C1> action)
         {
@@ -790,7 +1291,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIR<C0, C1>, C0, C1> AdaptIR() =>
+            static (ComponentActionIR<C0, C1> a, ref C0 c0, ref C1 c1) => a(in c0, ref c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIR<C0, C1> action) =>
+            Job(action, AdaptIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(EntityComponentActionIR<C0, C1> action)
         {
@@ -810,7 +1320,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIR<C0, C1>, C0, C1> AdaptEntityIR() =>
+            static (EntityComponentActionIR<C0, C1> a, in EntityRef e, ref C0 c0, ref C1 c1) => a(in e, in c0, ref c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformComponentActionIR<U, C0, C1> action)
         {
@@ -830,7 +1343,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIR<U, C0, C1> action, U uniform), C0, C1> AdaptUniformIR<U>() =>
+            static ((UniformComponentActionIR<U, C0, C1> action, U uniform) a, ref C0 c0, ref C1 c1) => a.action(a.uniform, in c0, ref c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIR<U, C0, C1> action) =>
+            Job((action, uniform), AdaptUniformIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformEntityComponentActionIR<U, C0, C1> action)
         {
@@ -850,11 +1372,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIR<U, C0, C1> action, U uniform), C0, C1> AdaptUniformEntityIR<U>() =>
+            static ((UniformEntityComponentActionIR<U, C0, C1> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1) => a.action(a.uniform, in e, in c0, ref c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRI<C0, C1> action)
+        public void For(ComponentActionIO<C0, C1> action)
         {
-            AssertNotFamily(1);
+            AssertNotFamily(2);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -862,19 +1387,28 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i]);
+                        action(in s0[i], out s1[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIO<C0, C1>, C0, C1> AdaptIO() =>
+            static (ComponentActionIO<C0, C1> a, ref C0 c0, ref C1 c1) => a(in c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRI<C0, C1> action)
+        public void Job(ComponentActionIO<C0, C1> action) =>
+            Job(action, AdaptIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIO<C0, C1> action)
         {
-            AssertNotFamily(1);
+            AssertNotFamily(2);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -882,19 +1416,22 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i]);
+                        action(new EntityRef(table, i), in s0[i], out s1[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIO<C0, C1>, C0, C1> AdaptEntityIO() =>
+            static (EntityComponentActionIO<C0, C1> a, in EntityRef e, ref C0 c0, ref C1 c1) => a(in e, in c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRI<U, C0, C1> action)
+        public void For<U>(U uniform, UniformComponentActionIO<U, C0, C1> action)
         {
-            AssertNotFamily(1);
+            AssertNotFamily(2);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -902,19 +1439,28 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i]);
+                        action(uniform, in s0[i], out s1[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIO<U, C0, C1> action, U uniform), C0, C1> AdaptUniformIO<U>() =>
+            static ((UniformComponentActionIO<U, C0, C1> action, U uniform) a, ref C0 c0, ref C1 c1) => a.action(a.uniform, in c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRI<U, C0, C1> action)
+        public void Job<U>(U uniform, UniformComponentActionIO<U, C0, C1> action) =>
+            Job((action, uniform), AdaptUniformIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIO<U, C0, C1> action)
         {
-            AssertNotFamily(1);
+            AssertNotFamily(2);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -922,15 +1468,18 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], out s1[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIO<U, C0, C1> action, U uniform), C0, C1> AdaptUniformEntityIO<U>() =>
+            static ((UniformEntityComponentActionIO<U, C0, C1> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1) => a.action(a.uniform, in e, in c0, out c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(ComponentActionII<C0, C1> action)
         {
@@ -949,7 +1498,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionII<C0, C1>, C0, C1> AdaptII() =>
+            static (ComponentActionII<C0, C1> a, ref C0 c0, ref C1 c1) => a(in c0, in c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionII<C0, C1> action) =>
+            Job(action, AdaptII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(EntityComponentActionII<C0, C1> action)
         {
@@ -968,7 +1526,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionII<C0, C1>, C0, C1> AdaptEntityII() =>
+            static (EntityComponentActionII<C0, C1> a, in EntityRef e, ref C0 c0, ref C1 c1) => a(in e, in c0, in c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformComponentActionII<U, C0, C1> action)
         {
@@ -987,7 +1548,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionII<U, C0, C1> action, U uniform), C0, C1> AdaptUniformII<U>() =>
+            static ((UniformComponentActionII<U, C0, C1> action, U uniform) a, ref C0 c0, ref C1 c1) => a.action(a.uniform, in c0, in c1);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionII<U, C0, C1> action) =>
+            Job((action, uniform), AdaptUniformII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformEntityComponentActionII<U, C0, C1> action)
         {
@@ -1006,10 +1576,11 @@ namespace fennecs
             }
         }
 
-        #endregion
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionII<U, C0, C1> action, U uniform), C0, C1> AdaptUniformEntityII<U>() =>
+            static ((UniformEntityComponentActionII<U, C0, C1> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1) => a.action(a.uniform, in e, in c0, in c1);
 
         #region Job
-        /// <inheritdoc cref="Stream{C0}.Job"/>
+        /// <inheritdoc cref="Stream{C0}.Job(ComponentAction{C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job(ComponentAction<C0, C1> action)
         {
@@ -1096,7 +1667,7 @@ namespace fennecs
             Workloads.Rethrow(faults);
         }
 
-        /// <inheritdoc cref="Stream{C0}.Job{U}"/>
+        /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job<U>(U uniform, UniformComponentAction<U, C0, C1> action)
         {
@@ -1370,6 +1941,207 @@ namespace fennecs
 
         #endregion
     }
+    public sealed partial class Archetype
+    {
+        internal Cross.Join<C0, C1> CrossJoin<C0, C1>(ReadOnlySpan<TypeExpression> streamTypes)
+            => IsEmpty ? default : new(this, streamTypes);
+    }
+
+    public static partial class Cross
+    {
+        internal readonly struct Join<C0, C1> : IDisposable
+        {
+            private readonly int[] _counter;
+            private readonly int[] _limiter;
+            private readonly bool _populated;
+            private readonly PooledList<Storage<C0>> _storages0;
+            private readonly Storage<C0> _direct0;
+            private readonly PooledList<Storage<C1>> _storages1;
+            private readonly Storage<C1> _direct1;
+
+            internal Join(Archetype table, ReadOnlySpan<TypeExpression> types)
+            {
+                System.Diagnostics.Debug.Assert(types.Length == 2);
+                if (!types[0].isWildcard && !types[1].isWildcard)
+                {
+                    _counter = _limiter = null!;
+                    _storages0 = null!;
+                    var has0 = table.TryGetStorage(types[0], out var storage0);
+                    _direct0 = has0 ? (Storage<C0>)storage0 : null!;
+                    _storages1 = null!;
+                    var has1 = table.TryGetStorage(types[1], out var storage1);
+                    _direct1 = has1 ? (Storage<C1>)storage1 : null!;
+                    _populated = has0 && has1;
+                    return;
+                }
+
+                _counter = ArrayPool.Rent(2);
+                _limiter = ArrayPool.Rent(2);
+                Array.Clear(_counter, 0, 2);
+                _direct0 = null!;
+                _storages0 = table.Match<C0>(types[0]);
+                _limiter[0] = _storages0.Count;
+                _direct1 = null!;
+                _storages1 = table.Match<C1>(types[1]);
+                _limiter[1] = _storages1.Count;
+                _populated = _limiter[0] > 0 && _limiter[1] > 0;
+            }
+
+            internal bool Empty => !_populated;
+
+            internal (Storage<C0>, Storage<C1>) Select => _counter is null
+                ? (_direct0, _direct1)
+                : (_storages0[_counter[0]], _storages1[_counter[1]]);
+
+            internal (int[] Counter, int[] Limiter, IEnumerable[] Storages) TestState =>
+                (_counter, _limiter, [_storages0, _storages1]);
+
+            internal bool Iterate() => _counter is not null &&
+                FullPermutation(_counter.AsSpan(0, 2), _limiter.AsSpan(0, 2));
+
+            public void Dispose()
+            {
+                if (_counter is null) return;
+                _storages0.Dispose();
+                _storages1.Dispose();
+                ArrayPool.Return(_counter);
+                ArrayPool.Return(_limiter);
+            }
+        }
+    }
+
+    internal sealed class Work<C0, C1> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public PooledList<(Memory<C0>, Memory<C1>)>? Segments;
+        public ComponentAction<C0, C1> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(ref s0[i], ref s1[i]);
+        }
+    }
+
+    internal sealed class UniformWork<U, C0, C1> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public U Uniform = default!;
+        public PooledList<(Memory<C0>, Memory<C1>)>? Segments;
+        public UniformComponentAction<U, C0, C1> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(Uniform, ref s0[i], ref s1[i]);
+        }
+    }
+
+    internal sealed class DualWork<C0, C1> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public FilterDelegate<C0, C1> Pass = null!;
+        public ComponentAction<C0, C1> Included = null!;
+        public ComponentAction<C0, C1>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i])) Included(ref s0[i], ref s1[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i])) Included(ref s0[i], ref s1[i]);
+                else excluded(ref s0[i], ref s1[i]);
+            }
+        }
+    }
+
+    internal sealed class UniformDualWork<U, C0, C1> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public U Uniform = default!;
+        public FilterDelegate<C0, C1> Pass = null!;
+        public UniformComponentAction<U, C0, C1> Included = null!;
+        public UniformComponentAction<U, C0, C1>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i])) Included(Uniform, ref s0[i], ref s1[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i])) Included(Uniform, ref s0[i], ref s1[i]);
+                else excluded(Uniform, ref s0[i], ref s1[i]);
+            }
+        }
+    }
+
     /// <summary>
     /// Auto-generated Stream with arity 3.
     /// </summary>
@@ -1557,8 +2329,313 @@ namespace fennecs
         }
         #endregion
 
-        #region For (in and mixed in/ref)
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRRO<C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], ref s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRRO<C0, C1, C2>, C0, C1, C2> AdaptRRO() =>
+            static (ComponentActionRRO<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(ref c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRO<C0, C1, C2> action) =>
+            Job(action, AdaptRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRRO<C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], ref s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRRO<C0, C1, C2>, C0, C1, C2> AdaptEntityRRO() =>
+            static (EntityComponentActionRRO<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, ref c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], ref s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRRO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformRRO<U>() =>
+            static ((UniformComponentActionRRO<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, ref c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRO<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRRO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityRRO<U>() =>
+            static ((UniformEntityComponentActionRRO<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, ref c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionROO<C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionROO<C0, C1, C2>, C0, C1, C2> AdaptROO() =>
+            static (ComponentActionROO<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(ref c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROO<C0, C1, C2> action) =>
+            Job(action, AdaptROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionROO<C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionROO<C0, C1, C2>, C0, C1, C2> AdaptEntityROO() =>
+            static (EntityComponentActionROO<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, ref c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionROO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformROO<U>() =>
+            static ((UniformComponentActionROO<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, ref c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROO<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionROO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityROO<U>() =>
+            static ((UniformEntityComponentActionROO<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, ref c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionOOO<C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(out s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionOOO<C0, C1, C2>, C0, C1, C2> AdaptOOO() =>
+            static (ComponentActionOOO<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(out c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOO<C0, C1, C2> action) =>
+            Job(action, AdaptOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionOOO<C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), out s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionOOO<C0, C1, C2>, C0, C1, C2> AdaptEntityOOO() =>
+            static (EntityComponentActionOOO<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, out c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, out s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionOOO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformOOO<U>() =>
+            static ((UniformComponentActionOOO<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, out c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOO<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(7);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), out s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionOOO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityOOO<U>() =>
+            static ((UniformEntityComponentActionOOO<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, out c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(ComponentActionIRR<C0, C1, C2> action)
         {
@@ -1579,7 +2656,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIRR<C0, C1, C2>, C0, C1, C2> AdaptIRR() =>
+            static (ComponentActionIRR<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(in c0, ref c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRR<C0, C1, C2> action) =>
+            Job(action, AdaptIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(EntityComponentActionIRR<C0, C1, C2> action)
         {
@@ -1600,7 +2686,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIRR<C0, C1, C2>, C0, C1, C2> AdaptEntityIRR() =>
+            static (EntityComponentActionIRR<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, in c0, ref c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformComponentActionIRR<U, C0, C1, C2> action)
         {
@@ -1621,7 +2710,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIRR<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformIRR<U>() =>
+            static ((UniformComponentActionIRR<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in c0, ref c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRR<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformEntityComponentActionIRR<U, C0, C1, C2> action)
         {
@@ -1642,11 +2740,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRR<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityIRR<U>() =>
+            static ((UniformEntityComponentActionIRR<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, in c0, ref c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRIR<C0, C1, C2> action)
+        public void For(ComponentActionIRO<C0, C1, C2> action)
         {
-            AssertNotFamily(5);
+            AssertNotFamily(6);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1654,20 +2755,29 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i]);
+                        action(in s0[i], ref s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIRO<C0, C1, C2>, C0, C1, C2> AdaptIRO() =>
+            static (ComponentActionIRO<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(in c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRIR<C0, C1, C2> action)
+        public void Job(ComponentActionIRO<C0, C1, C2> action) =>
+            Job(action, AdaptIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRO<C0, C1, C2> action)
         {
-            AssertNotFamily(5);
+            AssertNotFamily(6);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1675,20 +2785,23 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i]);
+                        action(new EntityRef(table, i), in s0[i], ref s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIRO<C0, C1, C2>, C0, C1, C2> AdaptEntityIRO() =>
+            static (EntityComponentActionIRO<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, in c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRIR<U, C0, C1, C2> action)
+        public void For<U>(U uniform, UniformComponentActionIRO<U, C0, C1, C2> action)
         {
-            AssertNotFamily(5);
+            AssertNotFamily(6);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1696,20 +2809,29 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i]);
+                        action(uniform, in s0[i], ref s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIRO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformIRO<U>() =>
+            static ((UniformComponentActionIRO<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIR<U, C0, C1, C2> action)
+        public void Job<U>(U uniform, UniformComponentActionIRO<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRO<U, C0, C1, C2> action)
         {
-            AssertNotFamily(5);
+            AssertNotFamily(6);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1717,16 +2839,127 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityIRO<U>() =>
+            static ((UniformEntityComponentActionIRO<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, in c0, ref c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOO<C0, C1, C2> action)
+        {
+            AssertNotFamily(6);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIOO<C0, C1, C2>, C0, C1, C2> AdaptIOO() =>
+            static (ComponentActionIOO<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(in c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOO<C0, C1, C2> action) =>
+            Job(action, AdaptIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOO<C0, C1, C2> action)
+        {
+            AssertNotFamily(6);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIOO<C0, C1, C2>, C0, C1, C2> AdaptEntityIOO() =>
+            static (EntityComponentActionIOO<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, in c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(6);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIOO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformIOO<U>() =>
+            static ((UniformComponentActionIOO<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOO<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOO<U, C0, C1, C2> action)
+        {
+            AssertNotFamily(6);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], out s1[i], out s2[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIOO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityIOO<U>() =>
+            static ((UniformEntityComponentActionIOO<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, in c0, out c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(ComponentActionIIR<C0, C1, C2> action)
         {
@@ -1747,7 +2980,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIR<C0, C1, C2>, C0, C1, C2> AdaptIIR() =>
+            static (ComponentActionIIR<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(in c0, in c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIR<C0, C1, C2> action) =>
+            Job(action, AdaptIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(EntityComponentActionIIR<C0, C1, C2> action)
         {
@@ -1768,7 +3010,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIR<C0, C1, C2>, C0, C1, C2> AdaptEntityIIR() =>
+            static (EntityComponentActionIIR<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, in c0, in c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformComponentActionIIR<U, C0, C1, C2> action)
         {
@@ -1789,7 +3034,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIR<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformIIR<U>() =>
+            static ((UniformComponentActionIIR<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in c0, in c1, ref c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIR<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformEntityComponentActionIIR<U, C0, C1, C2> action)
         {
@@ -1810,95 +3064,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRRI<C0, C1, C2> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIR<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityIIR<U>() =>
+            static ((UniformEntityComponentActionIIR<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, in c0, in c1, ref c2);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRRI<C0, C1, C2> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRRI<U, C0, C1, C2> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRI<U, C0, C1, C2> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionIRI<C0, C1, C2> action)
+        public void For(ComponentActionIIO<C0, C1, C2> action)
         {
-            AssertNotFamily(2);
+            AssertNotFamily(4);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1907,19 +3080,28 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i]);
+                        action(in s0[i], in s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIO<C0, C1, C2>, C0, C1, C2> AdaptIIO() =>
+            static (ComponentActionIIO<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(in c0, in c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionIRI<C0, C1, C2> action)
+        public void Job(ComponentActionIIO<C0, C1, C2> action) =>
+            Job(action, AdaptIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIO<C0, C1, C2> action)
         {
-            AssertNotFamily(2);
+            AssertNotFamily(4);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1928,19 +3110,22 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIO<C0, C1, C2>, C0, C1, C2> AdaptEntityIIO() =>
+            static (EntityComponentActionIIO<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, in c0, in c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionIRI<U, C0, C1, C2> action)
+        public void For<U>(U uniform, UniformComponentActionIIO<U, C0, C1, C2> action)
         {
-            AssertNotFamily(2);
+            AssertNotFamily(4);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1949,19 +3134,28 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i]);
+                        action(uniform, in s0[i], in s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformIIO<U>() =>
+            static ((UniformComponentActionIIO<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in c0, in c1, out c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRI<U, C0, C1, C2> action)
+        public void Job<U>(U uniform, UniformComponentActionIIO<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIO<U, C0, C1, C2> action)
         {
-            AssertNotFamily(2);
+            AssertNotFamily(4);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -1970,99 +3164,18 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRII<C0, C1, C2> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], out s2[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRII<C0, C1, C2> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIO<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityIIO<U>() =>
+            static ((UniformEntityComponentActionIIO<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, in c0, in c1, out c2);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRII<U, C0, C1, C2> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRII<U, C0, C1, C2> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For(ComponentActionIII<C0, C1, C2> action)
         {
@@ -2082,7 +3195,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIII<C0, C1, C2>, C0, C1, C2> AdaptIII() =>
+            static (ComponentActionIII<C0, C1, C2> a, ref C0 c0, ref C1 c1, ref C2 c2) => a(in c0, in c1, in c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIII<C0, C1, C2> action) =>
+            Job(action, AdaptIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For(EntityComponentActionIII<C0, C1, C2> action)
         {
@@ -2102,7 +3224,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIII<C0, C1, C2>, C0, C1, C2> AdaptEntityIII() =>
+            static (EntityComponentActionIII<C0, C1, C2> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a(in e, in c0, in c1, in c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For<U>(U uniform, UniformComponentActionIII<U, C0, C1, C2> action)
         {
@@ -2122,7 +3247,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIII<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformIII<U>() =>
+            static ((UniformComponentActionIII<U, C0, C1, C2> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in c0, in c1, in c2);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIII<U, C0, C1, C2> action) =>
+            Job((action, uniform), AdaptUniformIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For<U>(U uniform, UniformEntityComponentActionIII<U, C0, C1, C2> action)
         {
@@ -2142,10 +3276,11 @@ namespace fennecs
             }
         }
 
-        #endregion
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIII<U, C0, C1, C2> action, U uniform), C0, C1, C2> AdaptUniformEntityIII<U>() =>
+            static ((UniformEntityComponentActionIII<U, C0, C1, C2> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2) => a.action(a.uniform, in e, in c0, in c1, in c2);
 
         #region Job
-        /// <inheritdoc cref="Stream{C0}.Job"/>
+        /// <inheritdoc cref="Stream{C0}.Job(ComponentAction{C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job(ComponentAction<C0, C1, C2> action)
         {
@@ -2234,7 +3369,7 @@ namespace fennecs
             Workloads.Rethrow(faults);
         }
 
-        /// <inheritdoc cref="Stream{C0}.Job{U}"/>
+        /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job<U>(U uniform, UniformComponentAction<U, C0, C1, C2> action)
         {
@@ -2524,6 +3659,222 @@ namespace fennecs
 
         #endregion
     }
+    public sealed partial class Archetype
+    {
+        internal Cross.Join<C0, C1, C2> CrossJoin<C0, C1, C2>(ReadOnlySpan<TypeExpression> streamTypes)
+            => IsEmpty ? default : new(this, streamTypes);
+    }
+
+    public static partial class Cross
+    {
+        internal readonly struct Join<C0, C1, C2> : IDisposable
+        {
+            private readonly int[] _counter;
+            private readonly int[] _limiter;
+            private readonly bool _populated;
+            private readonly PooledList<Storage<C0>> _storages0;
+            private readonly Storage<C0> _direct0;
+            private readonly PooledList<Storage<C1>> _storages1;
+            private readonly Storage<C1> _direct1;
+            private readonly PooledList<Storage<C2>> _storages2;
+            private readonly Storage<C2> _direct2;
+
+            internal Join(Archetype table, ReadOnlySpan<TypeExpression> types)
+            {
+                System.Diagnostics.Debug.Assert(types.Length == 3);
+                if (!types[0].isWildcard && !types[1].isWildcard && !types[2].isWildcard)
+                {
+                    _counter = _limiter = null!;
+                    _storages0 = null!;
+                    var has0 = table.TryGetStorage(types[0], out var storage0);
+                    _direct0 = has0 ? (Storage<C0>)storage0 : null!;
+                    _storages1 = null!;
+                    var has1 = table.TryGetStorage(types[1], out var storage1);
+                    _direct1 = has1 ? (Storage<C1>)storage1 : null!;
+                    _storages2 = null!;
+                    var has2 = table.TryGetStorage(types[2], out var storage2);
+                    _direct2 = has2 ? (Storage<C2>)storage2 : null!;
+                    _populated = has0 && has1 && has2;
+                    return;
+                }
+
+                _counter = ArrayPool.Rent(3);
+                _limiter = ArrayPool.Rent(3);
+                Array.Clear(_counter, 0, 3);
+                _direct0 = null!;
+                _storages0 = table.Match<C0>(types[0]);
+                _limiter[0] = _storages0.Count;
+                _direct1 = null!;
+                _storages1 = table.Match<C1>(types[1]);
+                _limiter[1] = _storages1.Count;
+                _direct2 = null!;
+                _storages2 = table.Match<C2>(types[2]);
+                _limiter[2] = _storages2.Count;
+                _populated = _limiter[0] > 0 && _limiter[1] > 0 && _limiter[2] > 0;
+            }
+
+            internal bool Empty => !_populated;
+
+            internal (Storage<C0>, Storage<C1>, Storage<C2>) Select => _counter is null
+                ? (_direct0, _direct1, _direct2)
+                : (_storages0[_counter[0]], _storages1[_counter[1]], _storages2[_counter[2]]);
+
+            internal (int[] Counter, int[] Limiter, IEnumerable[] Storages) TestState =>
+                (_counter, _limiter, [_storages0, _storages1, _storages2]);
+
+            internal bool Iterate() => _counter is not null &&
+                FullPermutation(_counter.AsSpan(0, 3), _limiter.AsSpan(0, 3));
+
+            public void Dispose()
+            {
+                if (_counter is null) return;
+                _storages0.Dispose();
+                _storages1.Dispose();
+                _storages2.Dispose();
+                ArrayPool.Return(_counter);
+                ArrayPool.Return(_limiter);
+            }
+        }
+    }
+
+    internal sealed class Work<C0, C1, C2> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>? Segments;
+        public ComponentAction<C0, C1, C2> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1, memory2) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span, memory2.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(ref s0[i], ref s1[i], ref s2[i]);
+        }
+    }
+
+    internal sealed class UniformWork<U, C0, C1, C2> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public U Uniform = default!;
+        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>? Segments;
+        public UniformComponentAction<U, C0, C1, C2> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1, memory2) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span, memory2.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+        }
+    }
+
+    internal sealed class DualWork<C0, C1, C2> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public FilterDelegate<C0, C1, C2> Pass = null!;
+        public ComponentAction<C0, C1, C2> Included = null!;
+        public ComponentAction<C0, C1, C2>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var s2 = Memory3.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i], in s2[i])) Included(ref s0[i], ref s1[i], ref s2[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i], in s2[i])) Included(ref s0[i], ref s1[i], ref s2[i]);
+                else excluded(ref s0[i], ref s1[i], ref s2[i]);
+            }
+        }
+    }
+
+    internal sealed class UniformDualWork<U, C0, C1, C2> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public U Uniform = default!;
+        public FilterDelegate<C0, C1, C2> Pass = null!;
+        public UniformComponentAction<U, C0, C1, C2> Included = null!;
+        public UniformComponentAction<U, C0, C1, C2>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var s2 = Memory3.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i], in s2[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i], in s2[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+                else excluded(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+            }
+        }
+    }
+
     /// <summary>
     /// Auto-generated Stream with arity 4.
     /// </summary>
@@ -2723,8 +4074,431 @@ namespace fennecs
         }
         #endregion
 
-        #region For (in and mixed in/ref)
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRRRO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], ref s1[i], ref s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRRRO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptRRRO() =>
+            static (ComponentActionRRRO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(ref c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRRO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRRRO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRRRO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityRRRO() =>
+            static (EntityComponentActionRRRO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, ref c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRRO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], ref s1[i], ref s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRRRO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformRRRO<U>() =>
+            static ((UniformComponentActionRRRO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, ref c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRRO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRRO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRRRO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityRRRO<U>() =>
+            static ((UniformEntityComponentActionRRRO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, ref c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRROO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRROO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptRROO() =>
+            static (ComponentActionRROO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(ref c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRROO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRROO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRROO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityRROO() =>
+            static (EntityComponentActionRROO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, ref c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRROO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRROO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformRROO<U>() =>
+            static ((UniformComponentActionRROO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, ref c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRROO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRROO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRROO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityRROO<U>() =>
+            static ((UniformEntityComponentActionRROO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, ref c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionROOO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionROOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptROOO() =>
+            static (ComponentActionROOO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(ref c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROOO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionROOO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionROOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityROOO() =>
+            static (EntityComponentActionROOO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, ref c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROOO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionROOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformROOO<U>() =>
+            static ((UniformComponentActionROOO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, ref c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROOO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionROOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityROOO<U>() =>
+            static ((UniformEntityComponentActionROOO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, ref c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionOOOO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(out s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionOOOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptOOOO() =>
+            static (ComponentActionOOOO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(out c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOOO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionOOOO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), out s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionOOOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityOOOO() =>
+            static (EntityComponentActionOOOO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, out c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOOO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, out s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionOOOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformOOOO<U>() =>
+            static ((UniformComponentActionOOOO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, out c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOOO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(15);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), out s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionOOOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityOOOO<U>() =>
+            static ((UniformEntityComponentActionOOOO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, out c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(ComponentActionIRRR<C0, C1, C2, C3> action)
         {
@@ -2746,7 +4520,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIRRR<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIRRR() =>
+            static (ComponentActionIRRR<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, ref c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRR<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(EntityComponentActionIRRR<C0, C1, C2, C3> action)
         {
@@ -2768,7 +4551,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIRRR<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIRRR() =>
+            static (EntityComponentActionIRRR<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, ref c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformComponentActionIRRR<U, C0, C1, C2, C3> action)
         {
@@ -2790,7 +4576,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIRRR<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIRRR<U>() =>
+            static ((UniformComponentActionIRRR<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, ref c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRR<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformEntityComponentActionIRRR<U, C0, C1, C2, C3> action)
         {
@@ -2812,11 +4607,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRRR<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIRRR<U>() =>
+            static ((UniformEntityComponentActionIRRR<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, ref c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRIRR<C0, C1, C2, C3> action)
+        public void For(ComponentActionIRRO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(13);
+            AssertNotFamily(14);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -2824,21 +4622,30 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i], ref s3[i]);
+                        action(in s0[i], ref s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIRRO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIRRO() =>
+            static (ComponentActionIRRO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRIRR<C0, C1, C2, C3> action)
+        public void Job(ComponentActionIRRO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(13);
+            AssertNotFamily(14);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -2846,21 +4653,24 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], ref s3[i]);
+                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIRRO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIRRO() =>
+            static (EntityComponentActionIRRO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRIRR<U, C0, C1, C2, C3> action)
+        public void For<U>(U uniform, UniformComponentActionIRRO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(13);
+            AssertNotFamily(14);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -2868,21 +4678,30 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i], ref s3[i]);
+                        action(uniform, in s0[i], ref s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIRRO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIRRO<U>() =>
+            static ((UniformComponentActionIRRO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIRR<U, C0, C1, C2, C3> action)
+        public void Job<U>(U uniform, UniformComponentActionIRRO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(13);
+            AssertNotFamily(14);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -2890,17 +4709,244 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], ref s3[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRRO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIRRO<U>() =>
+            static ((UniformEntityComponentActionIRRO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, ref c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIROO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIROO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIROO() =>
+            static (ComponentActionIROO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIROO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIROO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIROO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIROO() =>
+            static (EntityComponentActionIROO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIROO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIROO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIROO<U>() =>
+            static ((UniformComponentActionIROO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIROO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIROO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIROO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIROO<U>() =>
+            static ((UniformEntityComponentActionIROO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, ref c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOOO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIOOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIOOO() =>
+            static (ComponentActionIOOO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOOO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOOO<C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIOOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIOOO() =>
+            static (EntityComponentActionIOOO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOOO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIOOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIOOO<U>() =>
+            static ((UniformComponentActionIOOO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOOO<U, C0, C1, C2, C3> action)
+        {
+            AssertNotFamily(14);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], out s1[i], out s2[i], out s3[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIOOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIOOO<U>() =>
+            static ((UniformEntityComponentActionIOOO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, out c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(ComponentActionIIRR<C0, C1, C2, C3> action)
         {
@@ -2922,7 +4968,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIRR<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIIRR() =>
+            static (ComponentActionIIRR<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, in c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRR<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(EntityComponentActionIIRR<C0, C1, C2, C3> action)
         {
@@ -2944,7 +4999,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIRR<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIIRR() =>
+            static (EntityComponentActionIIRR<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, in c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformComponentActionIIRR<U, C0, C1, C2, C3> action)
         {
@@ -2966,7 +5024,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIRR<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIIRR<U>() =>
+            static ((UniformComponentActionIIRR<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, in c1, ref c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRR<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformEntityComponentActionIIRR<U, C0, C1, C2, C3> action)
         {
@@ -2988,99 +5055,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRRIR<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i], ref s3[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIRR<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIIRR<U>() =>
+            static ((UniformEntityComponentActionIIRR<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, in c1, ref c2, ref c3);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRRIR<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], ref s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRRIR<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i], ref s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRIR<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], ref s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionIRIR<C0, C1, C2, C3> action)
+        public void For(ComponentActionIIRO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(10);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3089,20 +5071,29 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i], ref s3[i]);
+                        action(in s0[i], in s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIRO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIIRO() =>
+            static (ComponentActionIIRO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, in c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionIRIR<C0, C1, C2, C3> action)
+        public void Job(ComponentActionIIRO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(10);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3111,20 +5102,23 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], ref s3[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIRO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIIRO() =>
+            static (EntityComponentActionIIRO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, in c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionIRIR<U, C0, C1, C2, C3> action)
+        public void For<U>(U uniform, UniformComponentActionIIRO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(10);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3133,20 +5127,29 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i], ref s3[i]);
+                        action(uniform, in s0[i], in s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIRO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIIRO<U>() =>
+            static ((UniformComponentActionIIRO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, in c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRIR<U, C0, C1, C2, C3> action)
+        public void Job<U>(U uniform, UniformComponentActionIIRO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(10);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3155,20 +5158,23 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], ref s3[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIRO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIIRO<U>() =>
+            static ((UniformEntityComponentActionIIRO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, in c1, ref c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRIIR<C0, C1, C2, C3> action)
+        public void For(ComponentActionIIOO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(9);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3176,21 +5182,30 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i], ref s3[i]);
+                        action(in s0[i], in s1[i], out s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIIOO() =>
+            static (ComponentActionIIOO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, in c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRIIR<C0, C1, C2, C3> action)
+        public void Job(ComponentActionIIOO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIOO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(9);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3198,21 +5213,24 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], ref s3[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], out s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIOO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIIOO() =>
+            static (EntityComponentActionIIOO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, in c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRIIR<U, C0, C1, C2, C3> action)
+        public void For<U>(U uniform, UniformComponentActionIIOO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(9);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3220,21 +5238,30 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i], ref s3[i]);
+                        action(uniform, in s0[i], in s1[i], out s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIIOO<U>() =>
+            static ((UniformComponentActionIIOO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, in c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIIR<U, C0, C1, C2, C3> action)
+        public void Job<U>(U uniform, UniformComponentActionIIOO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIOO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(9);
+            AssertNotFamily(12);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3242,17 +5269,20 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], ref s3[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], out s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIOO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIIOO<U>() =>
+            static ((UniformEntityComponentActionIIOO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, in c1, out c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For(ComponentActionIIIR<C0, C1, C2, C3> action)
         {
@@ -3274,7 +5304,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIR<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIIIR() =>
+            static (ComponentActionIIIR<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, in c1, in c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIR<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For(EntityComponentActionIIIR<C0, C1, C2, C3> action)
         {
@@ -3296,7 +5335,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIR<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIIIR() =>
+            static (EntityComponentActionIIIR<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, in c1, in c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For<U>(U uniform, UniformComponentActionIIIR<U, C0, C1, C2, C3> action)
         {
@@ -3318,7 +5360,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIR<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIIIR<U>() =>
+            static ((UniformComponentActionIIIR<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, in c1, in c2, ref c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIR<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For<U>(U uniform, UniformEntityComponentActionIIIR<U, C0, C1, C2, C3> action)
         {
@@ -3340,275 +5391,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRRRI<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIR<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIIIR<U>() =>
+            static ((UniformEntityComponentActionIIIR<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, in c1, in c2, ref c3);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRRRI<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRRRI<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRRI<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionIRRI<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionIRRI<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionIRRI<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRRI<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRIRI<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRIRI<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRIRI<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIRI<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIIRI<C0, C1, C2, C3> action)
+        public void For(ComponentActionIIIO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(4);
+            AssertNotFamily(8);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3618,19 +5408,28 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s2 = join.Span<C2>(2);
+                    var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], in s1[i], ref s2[i], in s3[i]);
+                        action(in s0[i], in s1[i], in s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIIIO() =>
+            static (ComponentActionIIIO<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, in c1, in c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIIRI<C0, C1, C2, C3> action)
+        public void Job(ComponentActionIIIO<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIIIO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIO<C0, C1, C2, C3> action)
         {
-            AssertNotFamily(4);
+            AssertNotFamily(8);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3640,19 +5439,22 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s2 = join.Span<C2>(2);
+                    var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], in s3[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], in s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIO<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIIIO() =>
+            static (EntityComponentActionIIIO<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, in c1, in c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIIRI<U, C0, C1, C2, C3> action)
+        public void For<U>(U uniform, UniformComponentActionIIIO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(4);
+            AssertNotFamily(8);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3662,19 +5464,28 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s2 = join.Span<C2>(2);
+                    var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], in s1[i], ref s2[i], in s3[i]);
+                        action(uniform, in s0[i], in s1[i], in s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIIIO<U>() =>
+            static ((UniformComponentActionIIIO<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, in c1, in c2, out c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIIRI<U, C0, C1, C2, C3> action)
+        public void Job<U>(U uniform, UniformComponentActionIIIO<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIO<U, C0, C1, C2, C3> action)
         {
-            AssertNotFamily(4);
+            AssertNotFamily(8);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -3684,279 +5495,18 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRRII<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s3 = join.Writable<C3>(3);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i], in s3[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], in s2[i], out s3[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRRII<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIO<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIIIO<U>() =>
+            static ((UniformEntityComponentActionIIIO<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, in c1, in c2, out c3);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRRII<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRII<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIRII<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIRII<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIRII<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRII<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionRIII<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionRIII<C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionRIII<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIII<U, C0, C1, C2, C3> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], in s3[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For(ComponentActionIIII<C0, C1, C2, C3> action)
         {
@@ -3977,7 +5527,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIII<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptIIII() =>
+            static (ComponentActionIIII<C0, C1, C2, C3> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in c0, in c1, in c2, in c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIII<C0, C1, C2, C3> action) =>
+            Job(action, AdaptIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For(EntityComponentActionIIII<C0, C1, C2, C3> action)
         {
@@ -3998,7 +5557,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIII<C0, C1, C2, C3>, C0, C1, C2, C3> AdaptEntityIIII() =>
+            static (EntityComponentActionIIII<C0, C1, C2, C3> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a(in e, in c0, in c1, in c2, in c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For<U>(U uniform, UniformComponentActionIIII<U, C0, C1, C2, C3> action)
         {
@@ -4019,7 +5581,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIII<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformIIII<U>() =>
+            static ((UniformComponentActionIIII<U, C0, C1, C2, C3> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in c0, in c1, in c2, in c3);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIII<U, C0, C1, C2, C3> action) =>
+            Job((action, uniform), AdaptUniformIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For<U>(U uniform, UniformEntityComponentActionIIII<U, C0, C1, C2, C3> action)
         {
@@ -4040,10 +5611,11 @@ namespace fennecs
             }
         }
 
-        #endregion
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIII<U, C0, C1, C2, C3> action, U uniform), C0, C1, C2, C3> AdaptUniformEntityIIII<U>() =>
+            static ((UniformEntityComponentActionIIII<U, C0, C1, C2, C3> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => a.action(a.uniform, in e, in c0, in c1, in c2, in c3);
 
         #region Job
-        /// <inheritdoc cref="Stream{C0}.Job"/>
+        /// <inheritdoc cref="Stream{C0}.Job(ComponentAction{C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job(ComponentAction<C0, C1, C2, C3> action)
         {
@@ -4134,7 +5706,7 @@ namespace fennecs
             Workloads.Rethrow(faults);
         }
 
-        /// <inheritdoc cref="Stream{C0}.Job{U}"/>
+        /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job<U>(U uniform, UniformComponentAction<U, C0, C1, C2, C3> action)
         {
@@ -4440,6 +6012,237 @@ namespace fennecs
 
         #endregion
     }
+    public sealed partial class Archetype
+    {
+        internal Cross.Join<C0, C1, C2, C3> CrossJoin<C0, C1, C2, C3>(ReadOnlySpan<TypeExpression> streamTypes)
+            => IsEmpty ? default : new(this, streamTypes);
+    }
+
+    public static partial class Cross
+    {
+        internal readonly struct Join<C0, C1, C2, C3> : IDisposable
+        {
+            private readonly int[] _counter;
+            private readonly int[] _limiter;
+            private readonly bool _populated;
+            private readonly PooledList<Storage<C0>> _storages0;
+            private readonly Storage<C0> _direct0;
+            private readonly PooledList<Storage<C1>> _storages1;
+            private readonly Storage<C1> _direct1;
+            private readonly PooledList<Storage<C2>> _storages2;
+            private readonly Storage<C2> _direct2;
+            private readonly PooledList<Storage<C3>> _storages3;
+            private readonly Storage<C3> _direct3;
+
+            internal Join(Archetype table, ReadOnlySpan<TypeExpression> types)
+            {
+                System.Diagnostics.Debug.Assert(types.Length == 4);
+                if (!types[0].isWildcard && !types[1].isWildcard && !types[2].isWildcard && !types[3].isWildcard)
+                {
+                    _counter = _limiter = null!;
+                    _storages0 = null!;
+                    var has0 = table.TryGetStorage(types[0], out var storage0);
+                    _direct0 = has0 ? (Storage<C0>)storage0 : null!;
+                    _storages1 = null!;
+                    var has1 = table.TryGetStorage(types[1], out var storage1);
+                    _direct1 = has1 ? (Storage<C1>)storage1 : null!;
+                    _storages2 = null!;
+                    var has2 = table.TryGetStorage(types[2], out var storage2);
+                    _direct2 = has2 ? (Storage<C2>)storage2 : null!;
+                    _storages3 = null!;
+                    var has3 = table.TryGetStorage(types[3], out var storage3);
+                    _direct3 = has3 ? (Storage<C3>)storage3 : null!;
+                    _populated = has0 && has1 && has2 && has3;
+                    return;
+                }
+
+                _counter = ArrayPool.Rent(4);
+                _limiter = ArrayPool.Rent(4);
+                Array.Clear(_counter, 0, 4);
+                _direct0 = null!;
+                _storages0 = table.Match<C0>(types[0]);
+                _limiter[0] = _storages0.Count;
+                _direct1 = null!;
+                _storages1 = table.Match<C1>(types[1]);
+                _limiter[1] = _storages1.Count;
+                _direct2 = null!;
+                _storages2 = table.Match<C2>(types[2]);
+                _limiter[2] = _storages2.Count;
+                _direct3 = null!;
+                _storages3 = table.Match<C3>(types[3]);
+                _limiter[3] = _storages3.Count;
+                _populated = _limiter[0] > 0 && _limiter[1] > 0 && _limiter[2] > 0 && _limiter[3] > 0;
+            }
+
+            internal bool Empty => !_populated;
+
+            internal (Storage<C0>, Storage<C1>, Storage<C2>, Storage<C3>) Select => _counter is null
+                ? (_direct0, _direct1, _direct2, _direct3)
+                : (_storages0[_counter[0]], _storages1[_counter[1]], _storages2[_counter[2]], _storages3[_counter[3]]);
+
+            internal (int[] Counter, int[] Limiter, IEnumerable[] Storages) TestState =>
+                (_counter, _limiter, [_storages0, _storages1, _storages2, _storages3]);
+
+            internal bool Iterate() => _counter is not null &&
+                FullPermutation(_counter.AsSpan(0, 4), _limiter.AsSpan(0, 4));
+
+            public void Dispose()
+            {
+                if (_counter is null) return;
+                _storages0.Dispose();
+                _storages1.Dispose();
+                _storages2.Dispose();
+                _storages3.Dispose();
+                ArrayPool.Return(_counter);
+                ArrayPool.Return(_limiter);
+            }
+        }
+    }
+
+    internal sealed class Work<C0, C1, C2, C3> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>? Segments;
+        public ComponentAction<C0, C1, C2, C3> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1, memory2, memory3) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+    }
+
+    internal sealed class UniformWork<U, C0, C1, C2, C3> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public U Uniform = default!;
+        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>? Segments;
+        public UniformComponentAction<U, C0, C1, C2, C3> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1, memory2, memory3) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+    }
+
+    internal sealed class DualWork<C0, C1, C2, C3> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public FilterDelegate<C0, C1, C2, C3> Pass = null!;
+        public ComponentAction<C0, C1, C2, C3> Included = null!;
+        public ComponentAction<C0, C1, C2, C3>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var s2 = Memory3.Span;
+            var s3 = Memory4.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+                else excluded(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+            }
+        }
+    }
+
+    internal sealed class UniformDualWork<U, C0, C1, C2, C3> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public U Uniform = default!;
+        public FilterDelegate<C0, C1, C2, C3> Pass = null!;
+        public UniformComponentAction<U, C0, C1, C2, C3> Included = null!;
+        public UniformComponentAction<U, C0, C1, C2, C3>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var s2 = Memory3.Span;
+            var s3 = Memory4.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+                else excluded(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+            }
+        }
+    }
+
     /// <summary>
     /// Auto-generated Stream with arity 5.
     /// </summary>
@@ -4651,8 +6454,557 @@ namespace fennecs
         }
         #endregion
 
-        #region For (in and mixed in/ref)
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRRRRO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRRRRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptRRRRO() =>
+            static (ComponentActionRRRRO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(ref c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRRRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptRRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRRRRO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRRRRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityRRRRO() =>
+            static (EntityComponentActionRRRRO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, ref c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformRRRRO<U>() =>
+            static ((UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, ref c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRRRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformRRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRRRO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRRRRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityRRRRO<U>() =>
+            static ((UniformEntityComponentActionRRRRO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, ref c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRRROO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRRROO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptRRROO() =>
+            static (ComponentActionRRROO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(ref c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRRROO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptRRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRRROO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRRROO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityRRROO() =>
+            static (EntityComponentActionRRROO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, ref c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformRRROO<U>() =>
+            static ((UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, ref c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRRROO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformRRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRRROO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRRROO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityRRROO<U>() =>
+            static ((UniformEntityComponentActionRRROO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, ref c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionRROOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionRROOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptRROOO() =>
+            static (ComponentActionRROOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(ref c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionRROOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptRROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionRROOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionRROOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityRROOO() =>
+            static (EntityComponentActionRROOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, ref c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformRROOO<U>() =>
+            static ((UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, ref c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionRROOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformRROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionRROOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionRROOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityRROOO<U>() =>
+            static ((UniformEntityComponentActionRROOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, ref c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionROOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(ref s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionROOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptROOOO() =>
+            static (ComponentActionROOOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(ref c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionROOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptROOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionROOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), ref s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionROOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityROOOO() =>
+            static (EntityComponentActionROOOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, ref c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, ref s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformROOOO<U>() =>
+            static ((UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, ref c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionROOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformROOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionROOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), ref s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionROOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityROOOO<U>() =>
+            static ((UniformEntityComponentActionROOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, ref c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(ComponentActionOOOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(out s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionOOOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptOOOOO() =>
+            static (ComponentActionOOOOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(out c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job(ComponentActionOOOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptOOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For(EntityComponentActionOOOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), out s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionOOOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityOOOOO() =>
+            static (EntityComponentActionOOOOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, out c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, out s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformOOOOO<U>() =>
+            static ((UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, out c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<U>(U uniform, UniformComponentActionOOOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformOOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        public void For<U>(U uniform, UniformEntityComponentActionOOOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(31);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Writable<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), out s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionOOOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityOOOOO<U>() =>
+            static ((UniformEntityComponentActionOOOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, out c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(ComponentActionIRRRR<C0, C1, C2, C3, C4> action)
         {
@@ -4675,7 +7027,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIRRRR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIRRRR() =>
+            static (ComponentActionIRRRR<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, ref c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRRRR<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIRRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For(EntityComponentActionIRRRR<C0, C1, C2, C3, C4> action)
         {
@@ -4698,7 +7059,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIRRRR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIRRRR() =>
+            static (EntityComponentActionIRRRR<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, ref c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> action)
         {
@@ -4721,7 +7085,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIRRRR<U>() =>
+            static ((UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, ref c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRRRR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIRRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
         public void For<U>(U uniform, UniformEntityComponentActionIRRRR<U, C0, C1, C2, C3, C4> action)
         {
@@ -4744,11 +7117,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRRRR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIRRRR<U>() =>
+            static ((UniformEntityComponentActionIRRRR<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, ref c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRIRRR<C0, C1, C2, C3, C4> action)
+        public void For(ComponentActionIRRRO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(29);
+            AssertNotFamily(30);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -4756,22 +7132,31 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                        action(in s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIRRRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIRRRO() =>
+            static (ComponentActionIRRRO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRIRRR<C0, C1, C2, C3, C4> action)
+        public void Job(ComponentActionIRRRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIRRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRRRO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(29);
+            AssertNotFamily(30);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -4779,22 +7164,25 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIRRRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIRRRO() =>
+            static (EntityComponentActionIRRRO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRIRRR<U, C0, C1, C2, C3, C4> action)
+        public void For<U>(U uniform, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(29);
+            AssertNotFamily(30);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -4802,22 +7190,31 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                        action(uniform, in s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIRRRO<U>() =>
+            static ((UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIRRR<U, C0, C1, C2, C3, C4> action)
+        public void Job<U>(U uniform, UniformComponentActionIRRRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIRRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRRRO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(29);
+            AssertNotFamily(30);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -4825,18 +7222,369 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRRRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIRRRO<U>() =>
+            static ((UniformEntityComponentActionIRRRO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, ref c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIRROO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIRROO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIRROO() =>
+            static (ComponentActionIRROO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIRROO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIRROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIRROO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIRROO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIRROO() =>
+            static (EntityComponentActionIRROO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIRROO<U>() =>
+            static ((UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIRROO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIRROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIRROO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIRROO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIRROO<U>() =>
+            static ((UniformEntityComponentActionIRROO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, ref c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIROOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIROOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIROOO() =>
+            static (ComponentActionIROOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIROOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIROOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIROOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIROOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIROOO() =>
+            static (EntityComponentActionIROOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIROOO<U>() =>
+            static ((UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIROOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIROOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIROOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIROOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIROOO<U>() =>
+            static ((UniformEntityComponentActionIROOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, ref c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(ComponentActionIOOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIOOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIOOOO() =>
+            static (ComponentActionIOOOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job(ComponentActionIOOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIOOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For(EntityComponentActionIOOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIOOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIOOOO() =>
+            static (EntityComponentActionIOOOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIOOOO<U>() =>
+            static ((UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void Job<U>(U uniform, UniformComponentActionIOOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIOOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
+        public void For<U>(U uniform, UniformEntityComponentActionIOOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(30);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Writable<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], out s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIOOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIOOOO<U>() =>
+            static ((UniformEntityComponentActionIOOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, out c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(ComponentActionIIRRR<C0, C1, C2, C3, C4> action)
         {
@@ -4859,7 +7607,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIRRR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIRRR() =>
+            static (ComponentActionIIRRR<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIRRR<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIRRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For(EntityComponentActionIIRRR<C0, C1, C2, C3, C4> action)
         {
@@ -4882,7 +7639,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIRRR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIRRR() =>
+            static (EntityComponentActionIIRRR<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> action)
         {
@@ -4905,7 +7665,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIRRR<U>() =>
+            static ((UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, ref c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIRRR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIRRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
         public void For<U>(U uniform, UniformEntityComponentActionIIRRR<U, C0, C1, C2, C3, C4> action)
         {
@@ -4928,103 +7697,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRRIRR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(27);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIRRR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIRRR<U>() =>
+            static ((UniformEntityComponentActionIIRRR<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, ref c2, ref c3, ref c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRRIRR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(27);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRRIRR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(27);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRIRR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(27);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionIRIRR<C0, C1, C2, C3, C4> action)
+        public void For(ComponentActionIIRRO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(26);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5033,21 +7713,30 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(in s0[i], in s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIRRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIRRO() =>
+            static (ComponentActionIIRRO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionIRIRR<C0, C1, C2, C3, C4> action)
+        public void Job(ComponentActionIIRRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIRRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIRRO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(26);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5056,21 +7745,24 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIRRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIRRO() =>
+            static (EntityComponentActionIIRRO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionIRIRR<U, C0, C1, C2, C3, C4> action)
+        public void For<U>(U uniform, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(26);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5079,21 +7771,30 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(uniform, in s0[i], in s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIRRO<U>() =>
+            static ((UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRIRR<U, C0, C1, C2, C3, C4> action)
+        public void Job<U>(U uniform, UniformComponentActionIIRRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIRRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIRRO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(26);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5102,21 +7803,24 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIRRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIRRO<U>() =>
+            static ((UniformEntityComponentActionIIRRO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, ref c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRIIRR<C0, C1, C2, C3, C4> action)
+        public void For(ComponentActionIIROO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(25);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5124,22 +7828,31 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(in s0[i], in s1[i], ref s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIROO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIROO() =>
+            static (ComponentActionIIROO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRIIRR<C0, C1, C2, C3, C4> action)
+        public void Job(ComponentActionIIROO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIROO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIROO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(25);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5147,22 +7860,25 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIROO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIROO() =>
+            static (EntityComponentActionIIROO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRIIRR<U, C0, C1, C2, C3, C4> action)
+        public void For<U>(U uniform, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(25);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5170,22 +7886,31 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(uniform, in s0[i], in s1[i], ref s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIROO<U>() =>
+            static ((UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIIRR<U, C0, C1, C2, C3, C4> action)
+        public void Job<U>(U uniform, UniformComponentActionIIROO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIROO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIROO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(25);
+            AssertNotFamily(28);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5193,18 +7918,137 @@ namespace fennecs
                 if (join.Empty) continue;
                 do
                 {
-                    var s0 = join.Writable<C0>(0);
+                    var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
+                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], ref s3[i], ref s4[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIROO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIROO<U>() =>
+            static ((UniformEntityComponentActionIIROO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, ref c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(ComponentActionIIOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(28);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(in s0[i], in s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<ComponentActionIIOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIOOO() =>
+            static (ComponentActionIIOOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job(ComponentActionIIOOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIOOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For(EntityComponentActionIIOOO<C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(28);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(new EntityRef(table, i), in s0[i], in s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<EntityComponentActionIIOOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIOOO() =>
+            static (EntityComponentActionIIOOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(28);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, in s0[i], in s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformComponentAction<(UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIOOO<U>() =>
+            static ((UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void Job<U>(U uniform, UniformComponentActionIIOOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIOOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIOOO<U, C0, C1, C2, C3, C4> action)
+        {
+            AssertNotFamily(28);
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+                    var s0 = join.Span<C0>(0);
+                    var s1 = join.Span<C1>(1);
+                    var s2 = join.Writable<C2>(2);
+                    var s3 = join.Writable<C3>(3);
+                    var s4 = join.Writable<C4>(4);
+                    for (var i = 0; i < s0.Length; i++)
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], out s2[i], out s3[i], out s4[i]);
+                } while (join.Iterate());
+            }
+        }
+
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIOOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIOOO<U>() =>
+            static ((UniformEntityComponentActionIIOOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, out c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For(ComponentActionIIIRR<C0, C1, C2, C3, C4> action)
         {
@@ -5227,7 +8071,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIRR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIIRR() =>
+            static (ComponentActionIIIRR<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, in c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job(ComponentActionIIIRR<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIIRR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For(EntityComponentActionIIIRR<C0, C1, C2, C3, C4> action)
         {
@@ -5250,7 +8103,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIRR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIIRR() =>
+            static (EntityComponentActionIIIRR<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, in c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For<U>(U uniform, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> action)
         {
@@ -5273,7 +8129,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIIRR<U>() =>
+            static ((UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, in c2, ref c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void Job<U>(U uniform, UniformComponentActionIIIRR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIIRR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
         public void For<U>(U uniform, UniformEntityComponentActionIIIRR<U, C0, C1, C2, C3, C4> action)
         {
@@ -5296,287 +8161,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRRRIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(23);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIRR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIIRR<U>() =>
+            static ((UniformEntityComponentActionIIIRR<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, in c2, ref c3, ref c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRRRIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(23);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRRRIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(23);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRRIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(23);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionIRRIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(22);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionIRRIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(22);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionIRRIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(22);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRRIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(22);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRIRIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(21);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRIRIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(21);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRIRIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(21);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIRIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(21);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIIRIR<C0, C1, C2, C3, C4> action)
+        public void For(ComponentActionIIIRO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(20);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5586,20 +8178,29 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s2 = join.Span<C2>(2);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
+                        action(in s0[i], in s1[i], in s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIIRO() =>
+            static (ComponentActionIIIRO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, in c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIIRIR<C0, C1, C2, C3, C4> action)
+        public void Job(ComponentActionIIIRO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIIRO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIRO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(20);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5609,20 +8210,23 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s2 = join.Span<C2>(2);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], in s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIRO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIIRO() =>
+            static (EntityComponentActionIIIRO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, in c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIIRIR<U, C0, C1, C2, C3, C4> action)
+        public void For<U>(U uniform, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(20);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5632,20 +8236,29 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s2 = join.Span<C2>(2);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
+                        action(uniform, in s0[i], in s1[i], in s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIIRO<U>() =>
+            static ((UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, in c2, ref c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIIRIR<U, C0, C1, C2, C3, C4> action)
+        public void Job<U>(U uniform, UniformComponentActionIIIRO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIIRO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIRO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(20);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5655,112 +8268,23 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRRIIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(19);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], in s2[i], ref s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRRIIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(19);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIRO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIIRO<U>() =>
+            static ((UniformEntityComponentActionIIIRO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, in c2, ref c3, out c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRRIIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(19);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRIIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(19);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIRIIR<C0, C1, C2, C3, C4> action)
+        public void For(ComponentActionIIIOO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(18);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5769,21 +8293,30 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
+                    var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
+                        action(in s0[i], in s1[i], in s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIIOO() =>
+            static (ComponentActionIIIOO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, in c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIRIIR<C0, C1, C2, C3, C4> action)
+        public void Job(ComponentActionIIIOO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIIOO());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For(EntityComponentActionIIIOO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(18);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5792,21 +8325,24 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
+                    var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], in s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIOO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIIOO() =>
+            static (EntityComponentActionIIIOO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, in c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIRIIR<U, C0, C1, C2, C3, C4> action)
+        public void For<U>(U uniform, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(18);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5815,21 +8351,30 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
+                    var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
+                        action(uniform, in s0[i], in s1[i], in s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIIOO<U>() =>
+            static ((UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, in c2, out c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRIIR<U, C0, C1, C2, C3, C4> action)
+        public void Job<U>(U uniform, UniformComponentActionIIIOO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIIOO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIOO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(18);
+            AssertNotFamily(24);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -5838,109 +8383,20 @@ namespace fennecs
                 do
                 {
                     var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionRIIIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(17);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
                     var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
+                    var s3 = join.Writable<C3>(3);
                     var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i], in s3[i], ref s4[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], in s2[i], out s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionRIIIR<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(17);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIOO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIIOO<U>() =>
+            static ((UniformEntityComponentActionIIIOO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, in c2, out c3, out c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionRIIIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(17);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIIIR<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(17);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Writable<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], in s3[i], ref s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For(ComponentActionIIIIR<C0, C1, C2, C3, C4> action)
         {
@@ -5963,7 +8419,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIIR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIIIR() =>
+            static (ComponentActionIIIIR<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, in c2, in c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job(ComponentActionIIIIR<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIIIR());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For(EntityComponentActionIIIIR<C0, C1, C2, C3, C4> action)
         {
@@ -5986,7 +8451,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIIR<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIIIR() =>
+            static (EntityComponentActionIIIIR<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, in c2, in c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For<U>(U uniform, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> action)
         {
@@ -6009,7 +8477,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIIIR<U>() =>
+            static ((UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, in c2, in c3, ref c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void Job<U>(U uniform, UniformComponentActionIIIIR<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIIIR<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
         public void For<U>(U uniform, UniformEntityComponentActionIIIIR<U, C0, C1, C2, C3, C4> action)
         {
@@ -6032,655 +8509,14 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(ComponentActionRRRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(15);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIIR<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIIIR<U>() =>
+            static ((UniformEntityComponentActionIIIIR<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, in c2, in c3, ref c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For(EntityComponentActionRRRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(15);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformComponentActionRRRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(15);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(1)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(15);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionIRRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(14);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionIRRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(14);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionIRRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(14);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(14);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRIRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(13);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRIRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(13);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRIRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(13);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(13);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIIRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(12);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIIRRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(12);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIIRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(12);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIIRRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(12);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRRIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRRIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRRIRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRIRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(11);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIRIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(10);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIRIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(10);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIRIRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(10);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRIRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(10);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionRIIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(9);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionRIIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(9);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionRIIRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(9);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIIRI<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(9);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(ComponentActionIIIRI<C0, C1, C2, C3, C4> action)
+        public void For(ComponentActionIIIIO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(8);
+            AssertNotFamily(16);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -6691,42 +8527,28 @@ namespace fennecs
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
+                    var s3 = join.Span<C3>(3);
+                    var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
+                        action(in s0[i], in s1[i], in s2[i], in s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIIO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIIIO() =>
+            static (ComponentActionIIIIO<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, in c2, in c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(EntityComponentActionIIIRI<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(8);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        public void Job(ComponentActionIIIIO<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIIIO());
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformComponentActionIIIRI<U, C0, C1, C2, C3, C4> action)
+        public void For(EntityComponentActionIIIIO<C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(8);
+            AssertNotFamily(16);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -6737,19 +8559,22 @@ namespace fennecs
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
+                    var s3 = join.Span<C3>(3);
+                    var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
+                        action(new EntityRef(table, i), in s0[i], in s1[i], in s2[i], in s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIIO<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIIIO() =>
+            static (EntityComponentActionIIIIO<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, in c2, in c3, out c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformEntityComponentActionIIIRI<U, C0, C1, C2, C3, C4> action)
+        public void For<U>(U uniform, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(8);
+            AssertNotFamily(16);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -6760,295 +8585,28 @@ namespace fennecs
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
                     var s2 = join.Span<C2>(2);
-                    var s3 = join.Writable<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], in s2[i], ref s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(ComponentActionRRRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
                     var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
+                    var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
+                        action(uniform, in s0[i], in s1[i], in s2[i], in s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For(EntityComponentActionRRRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformComponentAction<(UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIIIO<U>() =>
+            static ((UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, in c2, in c3, out c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformComponentActionRRRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(2)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(7);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionIRRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionIRRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionIRRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(6);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionRIRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionRIRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionRIRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(5);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(ComponentActionIIRII<C0, C1, C2, C3, C4> action)
+        public void Job<U>(U uniform, UniformComponentActionIIIIO<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIIIO<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
+        public void For<U>(U uniform, UniformEntityComponentActionIIIIO<U, C0, C1, C2, C3, C4> action)
         {
-            AssertNotFamily(4);
+            AssertNotFamily(16);
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
@@ -7058,361 +8616,19 @@ namespace fennecs
                 {
                     var s0 = join.Span<C0>(0);
                     var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(EntityComponentActionIIRII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(4);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformComponentActionIIRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(4);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformEntityComponentActionIIRII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(4);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Writable<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], ref s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(ComponentActionRRIII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
                     var s2 = join.Span<C2>(2);
                     var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
+                    var s4 = join.Writable<C4>(4);
                     for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
+                        action(uniform, new EntityRef(table, i), in s0[i], in s1[i], in s2[i], in s3[i], out s4[i]);
                 } while (join.Iterate());
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For(EntityComponentActionRRIII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIIO<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIIIO<U>() =>
+            static ((UniformEntityComponentActionIIIIO<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, in c2, in c3, out c4);
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformComponentActionRRIII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(3)]
-        public void For<U>(U uniform, UniformEntityComponentActionRRIII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(3);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(ComponentActionIRIII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(in s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(EntityComponentActionIRIII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformComponentActionIRIII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, in s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformEntityComponentActionIRIII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(2);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Span<C0>(0);
-                    var s1 = join.Writable<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), in s0[i], ref s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(ComponentActionRIIII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(ref s0[i], in s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For(EntityComponentActionRIIII<C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformComponentActionRIIII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, ref s0[i], in s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
-        [System.Runtime.CompilerServices.OverloadResolutionPriority(4)]
-        public void For<U>(U uniform, UniformEntityComponentActionRIIII<U, C0, C1, C2, C3, C4> action)
-        {
-            AssertNotFamily(1);
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    var s0 = join.Writable<C0>(0);
-                    var s1 = join.Span<C1>(1);
-                    var s2 = join.Span<C2>(2);
-                    var s3 = join.Span<C3>(3);
-                    var s4 = join.Span<C4>(4);
-                    for (var i = 0; i < s0.Length; i++)
-                        action(uniform, new EntityRef(table, i), ref s0[i], in s1[i], in s2[i], in s3[i], in s4[i]);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
         public void For(ComponentActionIIIII<C0, C1, C2, C3, C4> action)
         {
@@ -7434,7 +8650,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<ComponentActionIIIII<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptIIIII() =>
+            static (ComponentActionIIIII<C0, C1, C2, C3, C4> a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in c0, in c1, in c2, in c3, in c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void Job(ComponentActionIIIII<C0, C1, C2, C3, C4> action) =>
+            Job(action, AdaptIIIII());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
         public void For(EntityComponentActionIIIII<C0, C1, C2, C3, C4> action)
         {
@@ -7456,7 +8681,10 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformEntityComponentAction<EntityComponentActionIIIII<C0, C1, C2, C3, C4>, C0, C1, C2, C3, C4> AdaptEntityIIIII() =>
+            static (EntityComponentActionIIIII<C0, C1, C2, C3, C4> a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a(in e, in c0, in c1, in c2, in c3, in c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
         public void For<U>(U uniform, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> action)
         {
@@ -7478,7 +8706,16 @@ namespace fennecs
             }
         }
 
-        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        internal static UniformComponentAction<(UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformIIIII<U>() =>
+            static ((UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> action, U uniform) a, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in c0, in c1, in c2, in c3, in c4);
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
+        public void Job<U>(U uniform, UniformComponentActionIIIII<U, C0, C1, C2, C3, C4> action) =>
+            Job((action, uniform), AdaptUniformIIIII<U>());
+
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
         [System.Runtime.CompilerServices.OverloadResolutionPriority(5)]
         public void For<U>(U uniform, UniformEntityComponentActionIIIII<U, C0, C1, C2, C3, C4> action)
         {
@@ -7500,10 +8737,11 @@ namespace fennecs
             }
         }
 
-        #endregion
+        internal static UniformEntityComponentAction<(UniformEntityComponentActionIIIII<U, C0, C1, C2, C3, C4> action, U uniform), C0, C1, C2, C3, C4> AdaptUniformEntityIIIII<U>() =>
+            static ((UniformEntityComponentActionIIIII<U, C0, C1, C2, C3, C4> action, U uniform) a, in EntityRef e, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => a.action(a.uniform, in e, in c0, in c1, in c2, in c3, in c4);
 
         #region Job
-        /// <inheritdoc cref="Stream{C0}.Job"/>
+        /// <inheritdoc cref="Stream{C0}.Job(ComponentAction{C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job(ComponentAction<C0, C1, C2, C3, C4> action)
         {
@@ -7596,7 +8834,7 @@ namespace fennecs
             Workloads.Rethrow(faults);
         }
 
-        /// <inheritdoc cref="Stream{C0}.Job{U}"/>
+        /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
         [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
         public void Job<U>(U uniform, UniformComponentAction<U, C0, C1, C2, C3, C4> action)
         {
@@ -7918,4 +9156,250 @@ namespace fennecs
 
         #endregion
     }
+    public sealed partial class Archetype
+    {
+        internal Cross.Join<C0, C1, C2, C3, C4> CrossJoin<C0, C1, C2, C3, C4>(ReadOnlySpan<TypeExpression> streamTypes)
+            => IsEmpty ? default : new(this, streamTypes);
+    }
+
+    public static partial class Cross
+    {
+        internal readonly struct Join<C0, C1, C2, C3, C4> : IDisposable
+        {
+            private readonly int[] _counter;
+            private readonly int[] _limiter;
+            private readonly bool _populated;
+            private readonly PooledList<Storage<C0>> _storages0;
+            private readonly Storage<C0> _direct0;
+            private readonly PooledList<Storage<C1>> _storages1;
+            private readonly Storage<C1> _direct1;
+            private readonly PooledList<Storage<C2>> _storages2;
+            private readonly Storage<C2> _direct2;
+            private readonly PooledList<Storage<C3>> _storages3;
+            private readonly Storage<C3> _direct3;
+            private readonly PooledList<Storage<C4>> _storages4;
+            private readonly Storage<C4> _direct4;
+
+            internal Join(Archetype table, ReadOnlySpan<TypeExpression> types)
+            {
+                System.Diagnostics.Debug.Assert(types.Length == 5);
+                if (!types[0].isWildcard && !types[1].isWildcard && !types[2].isWildcard && !types[3].isWildcard && !types[4].isWildcard)
+                {
+                    _counter = _limiter = null!;
+                    _storages0 = null!;
+                    var has0 = table.TryGetStorage(types[0], out var storage0);
+                    _direct0 = has0 ? (Storage<C0>)storage0 : null!;
+                    _storages1 = null!;
+                    var has1 = table.TryGetStorage(types[1], out var storage1);
+                    _direct1 = has1 ? (Storage<C1>)storage1 : null!;
+                    _storages2 = null!;
+                    var has2 = table.TryGetStorage(types[2], out var storage2);
+                    _direct2 = has2 ? (Storage<C2>)storage2 : null!;
+                    _storages3 = null!;
+                    var has3 = table.TryGetStorage(types[3], out var storage3);
+                    _direct3 = has3 ? (Storage<C3>)storage3 : null!;
+                    _storages4 = null!;
+                    var has4 = table.TryGetStorage(types[4], out var storage4);
+                    _direct4 = has4 ? (Storage<C4>)storage4 : null!;
+                    _populated = has0 && has1 && has2 && has3 && has4;
+                    return;
+                }
+
+                _counter = ArrayPool.Rent(5);
+                _limiter = ArrayPool.Rent(5);
+                Array.Clear(_counter, 0, 5);
+                _direct0 = null!;
+                _storages0 = table.Match<C0>(types[0]);
+                _limiter[0] = _storages0.Count;
+                _direct1 = null!;
+                _storages1 = table.Match<C1>(types[1]);
+                _limiter[1] = _storages1.Count;
+                _direct2 = null!;
+                _storages2 = table.Match<C2>(types[2]);
+                _limiter[2] = _storages2.Count;
+                _direct3 = null!;
+                _storages3 = table.Match<C3>(types[3]);
+                _limiter[3] = _storages3.Count;
+                _direct4 = null!;
+                _storages4 = table.Match<C4>(types[4]);
+                _limiter[4] = _storages4.Count;
+                _populated = _limiter[0] > 0 && _limiter[1] > 0 && _limiter[2] > 0 && _limiter[3] > 0 && _limiter[4] > 0;
+            }
+
+            internal bool Empty => !_populated;
+
+            internal (Storage<C0>, Storage<C1>, Storage<C2>, Storage<C3>, Storage<C4>) Select => _counter is null
+                ? (_direct0, _direct1, _direct2, _direct3, _direct4)
+                : (_storages0[_counter[0]], _storages1[_counter[1]], _storages2[_counter[2]], _storages3[_counter[3]], _storages4[_counter[4]]);
+
+            internal (int[] Counter, int[] Limiter, IEnumerable[] Storages) TestState =>
+                (_counter, _limiter, [_storages0, _storages1, _storages2, _storages3, _storages4]);
+
+            internal bool Iterate() => _counter is not null &&
+                FullPermutation(_counter.AsSpan(0, 5), _limiter.AsSpan(0, 5));
+
+            public void Dispose()
+            {
+                if (_counter is null) return;
+                _storages0.Dispose();
+                _storages1.Dispose();
+                _storages2.Dispose();
+                _storages3.Dispose();
+                _storages4.Dispose();
+                ArrayPool.Return(_counter);
+                ArrayPool.Return(_limiter);
+            }
+        }
+    }
+
+    internal sealed class Work<C0, C1, C2, C3, C4> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public Memory<C4> Memory5;
+        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>? Segments;
+        public ComponentAction<C0, C1, C2, C3, C4> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span, Memory5.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1, memory2, memory3, memory4) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span, memory4.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+    }
+
+    internal sealed class UniformWork<U, C0, C1, C2, C3, C4> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public Memory<C4> Memory5;
+        public U Uniform = default!;
+        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>? Segments;
+        public UniformComponentAction<U, C0, C1, C2, C3, C4> Action = null!;
+
+        protected override void Run()
+        {
+            if (Segments is not { } segments)
+            {
+                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span, Memory5.Span);
+                return;
+            }
+
+            List<Exception>? faults = null;
+            foreach (var (memory0, memory1, memory2, memory3, memory4) in segments)
+            {
+                try
+                {
+                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span, memory4.Span);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Action(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+    }
+
+    internal sealed class DualWork<C0, C1, C2, C3, C4> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public Memory<C4> Memory5;
+        public FilterDelegate<C0, C1, C2, C3, C4> Pass = null!;
+        public ComponentAction<C0, C1, C2, C3, C4> Included = null!;
+        public ComponentAction<C0, C1, C2, C3, C4>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var s2 = Memory3.Span;
+            var s3 = Memory4.Span;
+            var s4 = Memory5.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                else excluded(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+            }
+        }
+    }
+
+    internal sealed class UniformDualWork<U, C0, C1, C2, C3, C4> : Workload
+    {
+        public Memory<C0> Memory1;
+        public Memory<C1> Memory2;
+        public Memory<C2> Memory3;
+        public Memory<C3> Memory4;
+        public Memory<C4> Memory5;
+        public U Uniform = default!;
+        public FilterDelegate<C0, C1, C2, C3, C4> Pass = null!;
+        public UniformComponentAction<U, C0, C1, C2, C3, C4> Included = null!;
+        public UniformComponentAction<U, C0, C1, C2, C3, C4>? Excluded;
+
+        protected override void Run()
+        {
+            var s0 = Memory1.Span;
+            var s1 = Memory2.Span;
+            var s2 = Memory3.Span;
+            var s3 = Memory4.Span;
+            var s4 = Memory5.Span;
+            var excluded = Excluded;
+            if (excluded is null)
+            {
+                for (var i = 0; i < s0.Length; i++)
+                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                return;
+            }
+
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                else excluded(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+            }
+        }
+    }
+
 }

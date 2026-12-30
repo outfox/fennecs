@@ -100,7 +100,7 @@ otherwise:
 | `Match.Target` | any relation or link (excludes plain) |
 | `Match.Entity` | any entity-entity relation |
 | `Match.Object` | any object link |
-| `Match.Family` | plain components of the type OR any derived type (self included; base classes only, no interfaces). In `For`, pass family slots by `in` and other slots by `in` or `ref`. Enumeration works. Job/Raw/Blit/filter views throw |
+| `Match.Family` | plain components of the type OR any derived type (self included; base classes only, no interfaces). In `For`, pass family slots by `in` before `ref` updates and `out` replacements. Enumeration works. Job/Raw/Blit/filter views throw |
 | an `Entity` (implicit) / `Match.Relation(e)` | relation to that specific entity |
 | `Link.With(obj)` / `Match.Link(obj)` | link to that specific object |
 
@@ -134,7 +134,7 @@ foreach (var (e, pos) in stream) { … }    // LINQ/tuples: tests, prototyping
   with modifiers, and the fennecs docs use them throughout:
   `stream.For((ref pos, ref vel) => …)`, `stream.For(dt, (dt, ref pos) => …)`,
   `stream.For((in entity, ref pos) => …)`. On C# ≤ 13, parameters with
-  `ref`/`in` modifiers must spell out their types as shown above.
+  `ref`/`in`/`out` modifiers must spell out their types as shown above.
 - `EntityRef` is a `ref struct` — don't store it; convert via `.Entity` to keep.
 - Structural changes (Add/Remove/Despawn) made inside a runner are **deferred
   automatically** and applied when the runner's scope ends. Never invalidates

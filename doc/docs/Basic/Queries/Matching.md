@@ -212,7 +212,7 @@ requirement alone cannot guarantee a particular species.
 
 ::: warning :neofox_think: READ-ONLY REFERENCES
 An `in Animal` lets you change the animal's members. You cannot replace a stored `Fox` with
-a different `Animal`. Passing a family parameter by `ref` throws before any callback runs.
+a different `Animal`. Passing a family parameter by `ref` or `out` throws before any callback runs.
 Family streams also reject `Job`, `Raw`, `Blit` and filtered views. Put filters on the query
 before creating the stream.
 :::

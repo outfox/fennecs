@@ -82,7 +82,25 @@ Each Stream has an underlying Query, and any number of Streams can be created as
 You can get so much work done with these bad bois! *(slaps roof)*
 
 ## Stream Types
-The Type parameters, `C1, C2, C3, C4, C5` are also known as the **Stream Types**. These are the types of Components that a specific Stream's Runners (e.g. `For`, `Job` and `Raw`) can supply to your code. 
+The type parameters `C1` through `C5` are also known as the **Stream Types**. These are the types of Components that a specific Stream's Runners (e.g. `For`, `Job` and `Raw`) can supply to your code.
+
+### Need a sixth component?
+
+If you only care whether a component exists, put it in `Has<T>()`. That leaves all five
+stream slots free. If you also need its value occasionally, use `For` with `in EntityRef`.
+
+```cs
+var movers = world.Query<Velocity, Position>().Has<SpeedLimit>().Stream();
+movers.For((in EntityRef e, in Velocity v, ref Position p) =>
+{
+    if (v.X > 0) p.X += Math.Min(v.X, e.Ref<SpeedLimit>().Max);
+});
+```
+
+The same trick works with five stream types. `Has<SpeedLimit>()` guarantees the extra
+component exists. Each `Ref<T>()` costs a storage lookup, so keep frequently accessed
+components in the stream. Use an exact match and keep the reference inside the callback.
+Only `For` provides `EntityRef`.
 
 ## Runners - Executing Workloads
 

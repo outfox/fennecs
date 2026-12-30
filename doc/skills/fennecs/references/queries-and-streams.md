@@ -35,7 +35,7 @@ Use `Match.Family` for plain components stored as a base class or descendant in 
 Interfaces and runtime roots (`object`, `ValueType`, `Enum`) are excluded from discovery.
 Use it in Has/Not/Any, as a filter on an ordinary stream, or as a stream type.
 A family stream visits each matching component. Multiple wildcards visit every combination.
-Use `For` with `in` for family slots and `in` or `ref` for others, or enumerate.
+Use `For` with `in` for family slots and place writable slots last, or enumerate.
 You can mutate class members through `in`. Replacing a family slot, using Job/Raw/Blit,
 or creating a filtered view of a family stream throws.
 
@@ -93,7 +93,12 @@ void Raw(MemoryAction<C0,…>);                                 // (Memory<C0>, 
 void Raw<U>(U uniform, MemoryUniformAction<U,C0,…>);          // (U, Memory<C0>, …)
 ```
 
-Components arrive as `ref` — write through them directly. Uniforms are passed
+In `For` and `Job`, put `in` inputs first, then `ref` updates, then `out`
+replacements. Both filtered callbacks must agree on access. For occasional
+extras beyond five slots, require `.Has<T>()` on the builder, then use
+`e.Ref<T>()` inside `For` with `in EntityRef e`. This costs an extra lookup.
+
+Uniforms are passed
 by value (contravariant `in U`, so a delegate taking a base type accepts a
 derived uniform). A mutable reference-type uniform is the idiom for
 accumulating results ("varyings at home") — make it thread-safe for `Job`

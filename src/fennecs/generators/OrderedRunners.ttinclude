@@ -1,0 +1,110 @@
+<#
+    // Keep family reads as ReadOnlySpan all the way to the callback. Jobs and
+    // filtered views only have exact storage, so share their existing ref loops
+    // via a cached static adapter, passing the user's callback as uniform state.
+    foreach (var key in AccessKeys(n))
+    {
+        if (key.All(c => c == 'R')) continue;
+        var reads = key.Count(c => c == 'I');
+        var slots = Enumerable.Range(0, n);
+        // C# also considers ref targets for in lambdas. Prefer the longest matching input prefix.
+        var priority = reads > 0
+            ? $"[System.Runtime.CompilerServices.OverloadResolutionPriority({reads})]" : "";
+        foreach (var uniform in new[] { false, true })
+        foreach (var entity in new[] { false, true })
+        {
+            var prefix = (uniform ? "Uniform" : "") + (entity ? "Entity" : "");
+            var generic = uniform ? "<U>" : "";
+            var action = prefix + "ComponentAction" + key + "<" + (uniform ? "U, " : "") + types + ">";
+            var parameters = (uniform ? "U uniform, " : "") + action;
+            var state = uniform ? $"({action} action, U uniform)" : action;
+            var adapter = "Adapt" + prefix + key + generic + "()";
+            var callback = "Uniform" + (entity ? "Entity" : "") + "ComponentAction";
+            string State(string name) => uniform ? $"({name}, uniform)" : name;
+            if (!filtered)
+            {
+                var leading = (uniform ? "uniform, " : "") + (entity ? "new EntityRef(table, i), " : "");
+                var args = string.Join(", ", slots.Select(i => $"{Modifier(key[i])} s{i}[i]"));
+#>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>. Family slots require <c>in</c>.</summary>
+<# if (reads > 0) { #>
+        <#= priority #>
+<# } #>
+        public void For<#= generic #>(<#= parameters #> action)
+        {
+<# if (reads < n) { #>
+            AssertNotFamily(<#= (1 << n) - (1 << reads) #>);
+<# } #>
+            using var worldLock = World.Lock();
+            foreach (var table in Archetypes)
+            {
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                if (join.Empty) continue;
+                do
+                {
+<# foreach (var i in slots) { #>
+                    var s<#= i #> = join.<#= key[i] == 'I' ? "Span" : "Writable" #><C<#= i #>>(<#= i #>);
+<# } #>
+                    for (var i = 0; i < s0.Length; i++)
+                        action(<#= leading #><#= args #>);
+                } while (join.Iterate());
+            }
+        }
+
+<#
+                var lambda = state + " a, " + (entity ? "in EntityRef e, " : "") + FormatList(n, "ref C{0} c{0}");
+                var call = (uniform ? "a.action(a.uniform, " : "a(") + (entity ? "in e, " : "")
+                    + string.Join(", ", slots.Select(i => $"{Modifier(key[i])} c{i}")) + ")";
+#>
+        internal static <#= callback #><<#= state #>, <#= types #>> <#= adapter #> =>
+            static (<#= lambda #>) => <#= call #>;
+
+<#
+            }
+            var adapt = (filtered ? $"Stream<{types}>." : "") + adapter;
+            foreach (var runner in new[] { "For", "Job" })
+            {
+                if (runner == "For" && !filtered || runner == "Job" && entity) continue;
+                foreach (var dual in new[] { false, true })
+                {
+                    if (dual && !filtered) continue;
+                    var signature = dual ? $"included, {action} excluded" : "action";
+                    var pass = dual ? State("included") + ", " + State("excluded") : State("action");
+#>
+        /// <summary>Pass inputs by <c>in</c>, updates by <c>ref</c>, then outputs by <c>out</c>.</summary>
+<# if (runner == "Job") { #>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+<# } #>
+<# if (reads > 0) { #>
+        <#= priority #>
+<# } #>
+        public void <#= runner #><#= generic #>(<#= parameters #> <#= signature #>) =>
+            <#= runner #><#= dual ? "Dual" : "" #>(<#= pass #>, <#= adapt #>);
+
+<#
+                }
+            }
+        }
+    }
+
+    if (filtered)
+    foreach (var runner in new[] { "For", "Job" })
+    foreach (var entity in new[] { false, true })
+    {
+        if (entity && runner == "Job") continue;
+        var callback = "Uniform" + (entity ? "Entity" : "") + "ComponentAction";
+        var args = (entity ? "in EntityRef e, " : "") + FormatList(n, "ref C{0} c{0}");
+        var pass = (entity ? "in e, " : "") + GenList("ref c", n);
+        var state = $"(T included, T excluded, {callback}<T, {types}> invoke)";
+#>
+<# if (runner == "Job") { #>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+<# } #>
+        private void <#= runner #>Dual<T>(T included, T excluded, <#= callback #><T, <#= types #>> invoke) =>
+            <#= runner #>((included, excluded, invoke),
+                static (<#= state #> pair, <#= args #>) => pair.invoke(pair.included, <#= pass #>),
+                static (<#= state #> pair, <#= args #>) => pair.invoke(pair.excluded, <#= pass #>));
+
+<#
+    }
+#>

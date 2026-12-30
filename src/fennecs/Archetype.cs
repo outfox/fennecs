@@ -14,7 +14,7 @@ namespace fennecs;
 /// <summary>
 /// A storage of a class of Entities with a fixed set of Components, its <see cref="Signature"/>.
 /// </summary>
-public sealed class Archetype : IEnumerable<Entity>, IComparable<Archetype>
+public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archetype>
 {
     /// <summary>
     /// The TypeExpressions that define this Archetype.
@@ -425,39 +425,6 @@ public sealed class Archetype : IEnumerable<Entity>, IComparable<Archetype>
     /// (This is a performance optimization to avoid the overhead of bounds checking and exceptions in tight loops.)
     /// </remarks>
     public Entity this[int index] => World.EntityFor(EntityStorage[index]);
-
-
-    #region Cross Joins
-    internal Cross.Join<C0> CrossJoin<C0>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1> CrossJoin<C0, C1>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1, C2> CrossJoin<C0, C1, C2>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1, C2>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1, C2, C3> CrossJoin<C0, C1, C2, C3>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1, C2, C3>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1, C2, C3, C4> CrossJoin<C0, C1, C2, C3, C4>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1, C2, C3, C4>(this, streamTypes);
-    }
-    #endregion
-
 
 
     #region Inner Joins

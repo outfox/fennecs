@@ -250,15 +250,41 @@ public class FamilyMatchTests
         stream.For(Apply);
         Assert.Equal(11, entity.Ref<int>());
 
-        world.Stream<int, Animal>(Match.Plain, Match.Family)
-            .For(2, (int multiplier, in EntityRef e, ref int value, in Animal _) =>
-            {
-                Assert.Equal(entity, (Entity)e);
-                value *= multiplier;
-            });
+        stream.For(2, (int multiplier, in EntityRef e, in Animal _, ref int value) =>
+        {
+            Assert.Equal(entity, (Entity)e);
+            value *= multiplier;
+        });
         Assert.Equal(44, entity.Ref<int>());
-        Assert.Throws<InvalidOperationException>(() => stream.For((ref Animal _, in int _) => { }));
+        Assert.Throws<InvalidOperationException>(() => stream.For((ref Animal _, ref int _) => { }));
         Assert.Throws<InvalidOperationException>(() => world.Stream<Fox>().Blit(new Fox(), Match.Family));
+    }
+
+
+    [Fact]
+    public void Family_For_Reads_Derived_Storage_And_Replaces_Exact_Outputs()
+    {
+        using var world = new World();
+        var entity = world.Spawn().Add(new Fennec()).Add(2).Add(1L).Add(false).Add("");
+        var stream = world.Stream<Animal, int, long, bool, string>(
+            Match.Family, Match.Plain, Match.Plain, Match.Plain, Match.Plain);
+
+        stream.For(4, static (int scale, in EntityRef e, in Animal a, in int i, ref long total,
+            out bool flag, out string name) =>
+        {
+            total += i * scale;
+            flag = total > scale;
+            name = a.GetType().Name;
+            Assert.Same(e.Ref<Fennec>(), a);
+        });
+
+        Assert.Equal(9L, entity.Ref<long>());
+        Assert.True(entity.Ref<bool>());
+        Assert.Equal(nameof(Fennec), entity.Ref<string>());
+        Assert.Throws<InvalidOperationException>(() => world.Stream<int, Animal>(Match.Plain, Match.Family)
+            .For((in int _, out Animal a) => a = new Animal()));
+        Assert.Throws<InvalidOperationException>(() => world.Stream<Animal>(Match.Family)
+            .Job((out Animal a) => a = new Animal()));
     }
 
 
@@ -295,10 +321,10 @@ public class FamilyMatchTests
     public void Family_For_Resolves_Five_Slots_And_Uses_Current_Storage_After_Growth()
     {
         using var world = new World();
-        var stream = world.Stream<int, Animal, float, long, Fox>(
-            Match.Plain, Match.Family, Match.Plain, Match.Plain, Match.Family);
+        var stream = world.Stream<Animal, float, Fox, int, long>(
+            Match.Family, Match.Plain, Match.Family, Match.Plain, Match.Plain);
         var first = world.Spawn().Add(1).Add(new Fennec()).Add(2f).Add(0L);
-        static void Update(ref int count, in Animal animal, in float delta, ref long total, in Fox fox)
+        static void Update(in Animal animal, in float delta, in Fox fox, ref int count, ref long total)
         {
             Assert.Same(animal, fox);
             total += count++ * (long)delta;
@@ -307,9 +333,9 @@ public class FamilyMatchTests
         for (var i = 0; i < 128; i++) world.Spawn().Add(1).Add(new Fennec()).Add(2f).Add(0L);
         stream.For(Update);
         Assert.Equal(6L, first.Ref<long>());
-        Assert.Equal(128, stream.Count(row => row.Item5 == 2L));
+        Assert.Equal(128, stream.Count(row => row.Item6 == 2L));
         Assert.Throws<InvalidOperationException>(() =>
-            stream.For((in int _, in Animal _, in float _, in long _, ref Fox _) => { }));
+            stream.For((in Animal _, in float _, ref Fox _, ref int _, ref long _) => { }));
     }
 
 
