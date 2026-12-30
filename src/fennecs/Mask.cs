@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Diagnostics;
 using fennecs.pools;
 
 namespace fennecs;
@@ -11,22 +10,28 @@ internal sealed class Mask : IDisposable
     internal readonly SortedSet<TypeExpression> NotTypes = [];
     internal readonly SortedSet<TypeExpression> AnyTypes = [];
 
-    // Compiled lazily; invalidated on mutation (Masks are pooled and mutable).
-    private MaskBits? _bits;
+    public bool SafeForAddition(TypeExpression addition)
+    {
+        foreach (var excluded in NotTypes)
+            if (excluded.Matches(addition)) return true;
+        return false;
+    }
 
-    internal MaskBits Bits => _bits ??= MaskBits.Of(this);
+    public bool SafeForRemoval(TypeExpression removal)
+    {
+        foreach (var required in HasTypes)
+            if (required.AllowsRemovalOf(removal)) return true;
 
-
-    public bool SafeForAddition(TypeExpression typeExpression) => Bits.Not.MatchesBidirectional(typeExpression);
-
-    public bool SafeForRemoval(TypeExpression typeExpression) =>
-        Bits.Has.MatchesBidirectional(typeExpression) || Bits.Any.MatchesBidirectional(typeExpression);
+        // Any guarantees a match only when every alternative is covered.
+        foreach (var alternative in AnyTypes)
+            if (!alternative.AllowsRemovalOf(removal)) return false;
+        return AnyTypes.Count != 0;
+    }
 
 
     public Mask Has(TypeExpression typeExpression)
     {
         HasTypes.Add(typeExpression);
-        _bits = null;
         return this;
     }
 
@@ -34,7 +39,6 @@ internal sealed class Mask : IDisposable
     public Mask Not(TypeExpression typeExpression)
     {
         NotTypes.Add(typeExpression);
-        _bits = null;
         return this;
     }
 
@@ -42,7 +46,6 @@ internal sealed class Mask : IDisposable
     public Mask Any(TypeExpression typeExpression)
     {
         AnyTypes.Add(typeExpression);
-        _bits = null;
         return this;
     }
 
@@ -52,7 +55,6 @@ internal sealed class Mask : IDisposable
         HasTypes.Clear();
         NotTypes.Clear();
         AnyTypes.Clear();
-        _bits = null;
     }
 
 
@@ -90,7 +92,6 @@ internal sealed class Mask : IDisposable
         mask.HasTypes.UnionWith(HasTypes);
         mask.NotTypes.UnionWith(NotTypes);
         mask.AnyTypes.UnionWith(AnyTypes);
-        mask._bits = null;
         return mask;
     }
 }

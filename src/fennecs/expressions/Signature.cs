@@ -114,7 +114,9 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
 
     /// <inheritdoc />
     // ReSharper disable once NotDisposedResourceIsReturned
-    public IEnumerator<TypeExpression> GetEnumerator() => _set.GetEnumerator();
+    public ImmutableSortedSet<TypeExpression>.Enumerator GetEnumerator() => _set.GetEnumerator();
+
+    IEnumerator<TypeExpression> IEnumerable<TypeExpression>.GetEnumerator() => GetEnumerator();
 
 
     /// <inheritdoc />

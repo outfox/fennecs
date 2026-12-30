@@ -57,10 +57,10 @@ Here be ~~dragons~~ more foxes. *What did you expect?*
   256-bit bloom filter for specific relation/link keys, replacing the wildcard-expanded set operations.
   Matching is allocation-free and several times faster in Archetype-rich Worlds; wildcard semantics are
   unchanged.
-- ✨ **`Match.Family`** (0.7.0): inheritance-aware matching – `Has<Base>(Match.Family)` matches plain
-  Components of a type *or any type derived from it* (base classes only). As a Stream Type, derived
-  Components arrive read-only, viewed as their base type, via the new `ForRead` runners (`in`
-  parameters) and enumeration; writable surfaces (`For`/`Job`/`Raw`/`Blit`/filter views) throw.
+- ✨ **`Match.Family`** (0.8.0) matches plain components of a base class and its descendants.
+  `Stream.For` accepts mixed `in` and `ref` parameters. Pass a family slot by `in` to access
+  each matching component while updating other slots by `ref`. Enumeration works too.
+  Family streams reject `Job`, `Raw`, `Blit` and filtered views.
   ([documentation](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family))
 - Stream runners return their own Stream, allowing chaining operations.
 - Chunked Component Storage (global, or maybe each World may have its own chunk size)

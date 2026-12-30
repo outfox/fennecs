@@ -1,7 +1,7 @@
 ﻿<#@ template debug="true" hostspecific="false" language="C#" #>
 <#@ assembly name="System.Core" #>
 <#@ import namespace="System.Linq" #>
-<#@ output extension=".generated.cs" #> 
+<#@ output extension=".generated.cs" #>
 <#
     const int maxArity = 5; // Maximum number of Components in the stream
 
@@ -70,16 +70,14 @@ namespace fennecs
     /// </summary>
     public readonly record struct Stream<<#= types #>>
         : IEnumerable<(Entity, <#= types #>)>
-        <#= Environment.NewLine #>    <#= GenWhereList(n) #>
+    <#= GenWhereList(n) #>
     {
         #region Stream Fields
 
         // The component TypeExpressions that this Stream operates on.
         internal readonly ImmutableArray<TypeExpression> StreamTypes;
 
-        // True if any stream type is a Family expression: components then come from covariant
-        // (derived-type) storages and are only accessible read-only. (see AssertNotFamily)
-        private readonly bool _family;
+        private readonly int _familySlots;
 
         /// <summary>
         /// The Query this Stream is associated with.
@@ -112,9 +110,12 @@ namespace fennecs
 <# for (var i = 0; i < n; i++) { #>                TypeExpression.Of<C<#= i #>>(match<#= i #>)<#= i < n - 1 ? "," : "" #>
 <# } #>);
 
-            var family = false;
-            foreach (var type in StreamTypes) family |= type.Key == Key.Family;
-            _family = family;
+            for (var i = 0; i < StreamTypes.Length; i++)
+            {
+                if (StreamTypes[i].Key != Key.Family) continue;
+                query.Aspect.AssertOwned(StreamTypes[i]);
+                _familySlots |= 1 << i;
+            }
 
             Query = query;
         }
@@ -229,74 +230,49 @@ namespace fennecs
         }
         #endregion
 
-        #region For (read-only)
+        #region For (in and mixed in/ref)
 <#
-        var inKey = new string('I', n);
-        var readSpanArgs = string.Join(", ", Enumerable.Range(0, n).Select(i => $"join.Span<C{i}>({i})"));
+        // An in lambda can also be a candidate for ref. Prefer the most specific read-only overload.
+        for (var reads = 1; reads < (1 << n); reads++)
+        {
+            var slots = Enumerable.Range(0, n).ToArray();
+            var key = string.Concat(slots.Select(i => (reads & (1 << i)) != 0 ? "I" : "R"));
+            var args = string.Join(", ", slots.Select(i => (key[i] == 'I' ? "in" : "ref") + $" s{i}[i]"));
+            foreach (var uniform in new[] { false, true })
+            foreach (var entity in new[] { false, true })
+            {
+                var prefix = (uniform ? "Uniform" : "") + (entity ? "Entity" : "");
+                var parameters = (uniform ? "U uniform, " : "") + prefix + "ComponentAction" + key
+                    + "<" + (uniform ? "U, " : "") + types + "> action";
+                var leadingArgs = (uniform ? "uniform, " : "") + (entity ? "new EntityRef(table, i), " : "");
 #>
-        /// <summary>
-        /// Read-only For: components arrive as <c>in</c> (readonly) references. Serves all Stream Types,
-        /// including <see cref="Match.Family"/>, whose derived components arrive viewed as their base type.
-        /// Mutate class components through their members; component slots cannot be reassigned.
-        /// </summary>
-        public void ForRead(ComponentAction<#= inKey #><<#= types #>> action)
+        /// <summary>Pass Family components by <c>in</c>. Other slots accept <c>in</c> or <c>ref</c>.</summary>
+        [System.Runtime.CompilerServices.OverloadResolutionPriority(<#= key.Count(c => c == 'I') #>)]
+        public void For<#= uniform ? "<U>" : "" #>(<#= parameters #>)
         {
+<# if (key.Contains("R")) { #>
+            AssertNotFamily(<#= ((1 << n) - 1) ^ reads #>);
+<# } #>
             using var worldLock = World.Lock();
             foreach (var table in Archetypes)
             {
-                using var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
                 if (join.Empty) continue;
                 do
                 {
-                    LoopRead(<#= readSpanArgs #>, action);
+<# foreach (var i in slots) { #>
+                    var s<#= i #> = join.<#= key[i] == 'I' ? "Span" : "Writable" #><C<#= i #>>(<#= i #>);
+<# } #>
+                    for (var i = 0; i < s0.Length; i++)
+                        action(<#= leadingArgs #><#= args #>);
                 } while (join.Iterate());
             }
         }
 
-        /// <inheritdoc cref="ForRead(ComponentAction<#= inKey #>{<#= types #>})"/>
-        public void ForRead<U>(U uniform, UniformComponentAction<#= inKey #><U, <#= types #>> action)
-        {
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                using var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    LoopUniformRead(<#= readSpanArgs #>, action, uniform);
-                } while (join.Iterate());
+<#
             }
         }
-
-        /// <inheritdoc cref="ForRead(ComponentAction<#= inKey #>{<#= types #>})"/>
-        public void ForRead(EntityComponentAction<#= inKey #><<#= types #>> action)
-        {
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                using var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    LoopEntityRead(table, <#= readSpanArgs #>, action);
-                } while (join.Iterate());
-            }
-        }
-
-        /// <inheritdoc cref="ForRead(ComponentAction<#= inKey #>{<#= types #>})"/>
-        public void ForRead<U>(U uniform, UniformEntityComponentAction<#= inKey #><U, <#= types #>> action)
-        {
-            using var worldLock = World.Lock();
-            foreach (var table in Archetypes)
-            {
-                using var join = table.CrossJoinRead(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                do
-                {
-                    LoopUniformEntityRead(table, <#= readSpanArgs #>, action, uniform);
-                } while (join.Iterate());
-            }
-        }
+#>
         #endregion
 
         #region Job
@@ -509,7 +485,7 @@ namespace fennecs
                 do
                 {
                     var <#= (n > 1 ? "(" : "") + GenList("s",n) + (n > 1 ? ")" : "")  #> = join.Select;
-<# for (var i=0;i<n;i++){ #>                    
+<# for (var i=0;i<n;i++){ #>
                     var mem<#= i #> = s<#= i #>.AsMemory(0, count);
 <# } #>
                     action(uniform, <#= GenList("mem",n) #>);
@@ -520,7 +496,7 @@ namespace fennecs
 
         #region IEnumerable
         /// <inheritdoc />
-        public IEnumerator<(Entity, <#= types #>)> GetEnumerator() => _family ? EnumerateRead() : Enumerate();
+        public IEnumerator<(Entity, <#= types #>)> GetEnumerator() => _familySlots != 0 ? EnumerateRead() : Enumerate();
 
         private IEnumerator<(Entity, <#= types #>)> Enumerate()
         {
@@ -546,7 +522,7 @@ namespace fennecs
         {
             foreach (var table in Archetypes)
             {
-                using var join = table.CrossJoinRead(StreamTypes.AsSpan());
+                var join = table.CrossJoinRead(StreamTypes.AsSpan());
                 if (join.Empty) continue;
                 var snapshot = table.Version;
                 do
@@ -566,11 +542,12 @@ namespace fennecs
 <# for (var i=0; i<n; i++){ #>
         /// <summary>
         /// Blit (write) a component value of type <c>C<#= i #>></c>
-        /// to all entities matched by this query. 
+        /// to all entities matched by this query.
         /// </summary>
         public void Blit(C<#= i #> value, Match match = default)
         {
             AssertNotFamily();
+            if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
             var typeExpression = TypeExpression.Of<C<#= i #>>(match);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
@@ -615,41 +592,6 @@ namespace fennecs
             }
         }
 
-        private static void LoopRead(<#= FormatList(n, "ReadOnlySpan<C{0}> span{0}", ",") #>, ComponentAction<#= inKey #><<#= types #>> action)
-        {
-            var length = span0.Length;
-            for (var i=0;i<length;i++)
-            {
-                action(<#= FormatList(n,"in span{0}[i]") #>);
-            }
-        }
-
-        private static void LoopUniformRead<U>(<#= FormatList(n, "ReadOnlySpan<C{0}> span{0}", ",") #>, UniformComponentAction<#= inKey #><U, <#= types #>> action, U uniform)
-        {
-            var length = span0.Length;
-            for (var i=0;i<length;i++)
-            {
-                action(uniform, <#= FormatList(n,"in span{0}[i]") #>);
-            }
-        }
-
-        private static void LoopEntityRead(Archetype table, <#= FormatList(n, "ReadOnlySpan<C{0}> span{0}", ",") #>, EntityComponentAction<#= inKey #><<#= types #>> action)
-        {
-            var length = span0.Length;
-            for (var i=0;i<length;i++)
-            {
-                action(new EntityRef(table, i), <#= FormatList(n,"in span{0}[i]") #>);
-            }
-        }
-
-        private static void LoopUniformEntityRead<U>(Archetype table, <#= FormatList(n, "ReadOnlySpan<C{0}> span{0}", ",") #>, UniformEntityComponentAction<#= inKey #><U, <#= types #>> action, U uniform)
-        {
-            var length = span0.Length;
-            for (var i=0;i<length;i++)
-            {
-                action(uniform, new EntityRef(table, i), <#= FormatList(n,"in span{0}[i]") #>);
-            }
-        }
         #endregion
 
         #region Assertions
@@ -660,23 +602,22 @@ namespace fennecs
                     $"Cannot run this operation on wildcard Stream Types (write destination Aliasing). {streamTypes}");
         }
 
-        private void AssertNotFamily()
+        private void AssertNotFamily(int writableSlots = -1)
         {
-            if (!_family) return;
+            if ((_familySlots & writableSlots) == 0) return;
             throw new InvalidOperationException(
-                "Match.Family Stream Types provide read-only component access: writable-ref runners, Raw, Blit, " +
-                "and FilteredStream views cannot serve them. Use the ForRead overloads (in-parameters) or enumeration.");
+                "Match.Family requires in parameters in For or enumeration. Job, Raw, Blit and filtered views are unsupported.");
         }
         #endregion
 
         #region Query Forwarding
-    
+
         /// <inheritdoc cref="fennecs.Query.Truncate"/>
         public void Truncate(int targetSize, Query.TruncateMode mode = default)
         {
             Query.Truncate(targetSize, mode);
         }
-    
+
         /// <inheritdoc cref="fennecs.Query.Despawn"/>
         public void Despawn()
         {

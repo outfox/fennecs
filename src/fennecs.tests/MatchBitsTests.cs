@@ -117,21 +117,11 @@ public class MatchBitsTests
         {
             var bits = new ArchetypeBits(new Signature(candidate));
             foreach (var query in queries)
-                Assert.Equal(ReferenceFamilyMatches(query, candidate), bits.MatchesElement(query));
-        }
-
-        foreach (var candidate in candidates)
-        {
-            var clause = ClauseBits.Of([candidate]);
-            foreach (var query in queries)
-                Assert.Equal(ReferenceFamilyMatches(query, candidate), clause.MatchesBidirectional(query));
-        }
-
-        foreach (var query in queries)
-        {
-            var clause = ClauseBits.Of([query]);
-            foreach (var candidate in candidates)
-                Assert.Equal(ReferenceFamilyMatches(query, candidate), clause.MatchesBidirectional(candidate));
+            {
+                var expected = ReferenceFamilyMatches(query, candidate);
+                Assert.Equal(expected, bits.MatchesElement(query));
+                Assert.Equal(expected, query.Matches(candidate));
+            }
         }
     }
 
@@ -223,22 +213,14 @@ public class MatchBitsTests
 
 
     [Fact]
-    public void MatchesBidirectional_Agrees_With_Pairwise_Scan()
+    public void Ordinary_Removal_Preserves_Bidirectional_Wildcard_Checks()
     {
         var pool = AllQueryForms().ToArray();
-        var random = new Random(99);
-
-        for (var round = 0; round < 2000; round++)
+        foreach (var required in pool)
+        foreach (var removal in pool)
         {
-            var clause = pool.Where(_ => random.Next(3) == 0).ToArray();
-            var bits = ClauseBits.Of(clause);
-
-            foreach (var expression in pool)
-            {
-                var reference = clause.Any(entry =>
-                    expression.Equals(entry) || expression.Matches(entry) || entry.Matches(expression));
-                Assert.Equal(reference, bits.MatchesBidirectional(expression));
-            }
+            var allowed = required.Equals(removal) || required.Matches(removal) || removal.Matches(required);
+            Assert.Equal(allowed, new Mask().Has(required).SafeForRemoval(removal));
         }
     }
 

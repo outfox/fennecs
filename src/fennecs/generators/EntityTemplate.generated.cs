@@ -53,7 +53,7 @@ namespace fennecs
             // Matches subsumes equality for concrete expressions and also covers Wildcards.
             foreach (var required in _required)
             {
-                if (type.Matches(required))
+                if (EntityTemplate.Matches(_world, type, required))
                     throw new InvalidOperationException($"Component {required} is a required Component of this template and must be provided at Spawn.");
             }
         }
@@ -86,7 +86,7 @@ namespace fennecs
                 var removed = false;
                 for (var i = _components.Count - 1; i >= 0; i--)
                 {
-                    if (!type.Matches(_components[i])) continue;
+                    if (!EntityTemplate.Matches(_world, type, _components[i])) continue;
                     _components.RemoveAt(i);
                     _values.RemoveAt(i);
                     removed = true;
@@ -365,7 +365,7 @@ namespace fennecs
             // Matches subsumes equality for concrete expressions and also covers Wildcards.
             foreach (var required in _required)
             {
-                if (type.Matches(required))
+                if (EntityTemplate.Matches(_world, type, required))
                     throw new InvalidOperationException($"Component {required} is a required Component of this template and must be provided at Spawn.");
             }
         }
@@ -398,7 +398,7 @@ namespace fennecs
                 var removed = false;
                 for (var i = _components.Count - 1; i >= 0; i--)
                 {
-                    if (!type.Matches(_components[i])) continue;
+                    if (!EntityTemplate.Matches(_world, type, _components[i])) continue;
                     _components.RemoveAt(i);
                     _values.RemoveAt(i);
                     removed = true;
@@ -694,7 +694,7 @@ namespace fennecs
             // Matches subsumes equality for concrete expressions and also covers Wildcards.
             foreach (var required in _required)
             {
-                if (type.Matches(required))
+                if (EntityTemplate.Matches(_world, type, required))
                     throw new InvalidOperationException($"Component {required} is a required Component of this template and must be provided at Spawn.");
             }
         }
@@ -727,7 +727,7 @@ namespace fennecs
                 var removed = false;
                 for (var i = _components.Count - 1; i >= 0; i--)
                 {
-                    if (!type.Matches(_components[i])) continue;
+                    if (!EntityTemplate.Matches(_world, type, _components[i])) continue;
                     _components.RemoveAt(i);
                     _values.RemoveAt(i);
                     removed = true;
@@ -1039,7 +1039,7 @@ namespace fennecs
             // Matches subsumes equality for concrete expressions and also covers Wildcards.
             foreach (var required in _required)
             {
-                if (type.Matches(required))
+                if (EntityTemplate.Matches(_world, type, required))
                     throw new InvalidOperationException($"Component {required} is a required Component of this template and must be provided at Spawn.");
             }
         }
@@ -1072,7 +1072,7 @@ namespace fennecs
                 var removed = false;
                 for (var i = _components.Count - 1; i >= 0; i--)
                 {
-                    if (!type.Matches(_components[i])) continue;
+                    if (!EntityTemplate.Matches(_world, type, _components[i])) continue;
                     _components.RemoveAt(i);
                     _values.RemoveAt(i);
                     removed = true;
@@ -1400,7 +1400,7 @@ namespace fennecs
             // Matches subsumes equality for concrete expressions and also covers Wildcards.
             foreach (var required in _required)
             {
-                if (type.Matches(required))
+                if (EntityTemplate.Matches(_world, type, required))
                     throw new InvalidOperationException($"Component {required} is a required Component of this template and must be provided at Spawn.");
             }
         }
@@ -1433,7 +1433,7 @@ namespace fennecs
                 var removed = false;
                 for (var i = _components.Count - 1; i >= 0; i--)
                 {
-                    if (!type.Matches(_components[i])) continue;
+                    if (!EntityTemplate.Matches(_world, type, _components[i])) continue;
                     _components.RemoveAt(i);
                     _values.RemoveAt(i);
                     removed = true;
@@ -1776,7 +1776,7 @@ namespace fennecs
             // Matches subsumes equality for concrete expressions and also covers Wildcards.
             foreach (var required in _required)
             {
-                if (type.Matches(required))
+                if (EntityTemplate.Matches(_world, type, required))
                     throw new InvalidOperationException($"Component {required} is a required Component of this template and must be provided at Spawn.");
             }
         }
@@ -1809,7 +1809,7 @@ namespace fennecs
                 var removed = false;
                 for (var i = _components.Count - 1; i >= 0; i--)
                 {
-                    if (!type.Matches(_components[i])) continue;
+                    if (!EntityTemplate.Matches(_world, type, _components[i])) continue;
                     _components.RemoveAt(i);
                     _values.RemoveAt(i);
                     removed = true;

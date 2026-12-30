@@ -50,6 +50,7 @@ public sealed partial class Query : IReadOnlySet<Entity>, IDisposable, IBatchBeg
     public bool Contains<T>(Match match = default)
     {
         var typeExpression = TypeExpression.Of<T>(match);
+        if (match == Match.Family) Aspect.AssertOwned(typeExpression);
         return Archetypes.Any(a => a.Matches(typeExpression));
     }
 

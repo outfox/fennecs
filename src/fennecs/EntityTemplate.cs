@@ -45,6 +45,11 @@ public sealed class EntityTemplate : IDisposable, IAddRemove<EntityTemplate>
         return this;
     }
 
+    // Templates can contain components from several Aspects before they are spawned.
+    internal static bool Matches(World world, TypeExpression expression, TypeExpression candidate) =>
+        expression.Matches(candidate) &&
+        (expression.Key != Key.Family || world.AspectOf(expression) == world.AspectOf(candidate));
+
     private EntityTemplate RemoveComponent(TypeExpression type)
     {
         AssertMutable();
@@ -54,7 +59,7 @@ public sealed class EntityTemplate : IDisposable, IAddRemove<EntityTemplate>
             var removed = false;
             for (var i = _components.Count - 1; i >= 0; i--)
             {
-                if (!type.Matches(_components[i])) continue;
+                if (!Matches(_world, type, _components[i])) continue;
                 _components.RemoveAt(i);
                 _values.RemoveAt(i);
                 removed = true;

@@ -93,7 +93,7 @@ public readonly ref struct EntityRef : IAddRemove<EntityRef>, IHasTyped
     /// Allows for a <see cref="Match"/> Expression to be specified (Wildcards).
     /// </summary>
     public bool Has<C>(Match match) where C : notnull =>
-        _archetype.Matches(TypeExpression.Of<C>(match)) || World.HasComponent<C>(Entity, match);
+        (match != Match.Family && _archetype.Matches(TypeExpression.Of<C>(match))) || World.HasComponent<C>(Entity, match);
 
 
     /// <summary>

@@ -141,7 +141,7 @@ public class FamilyMatchTests
 
         var visited = 0;
         var fennecs = 0;
-        stream.ForRead((in Animal animal) =>
+        stream.For((in Animal animal) =>
         {
             visited++;
             if (animal is Fennec) fennecs++;
@@ -162,7 +162,7 @@ public class FamilyMatchTests
         world.Spawn().Add(derived);
 
         var stream = world.Query<Counter>(Match.Family).Stream();
-        stream.ForRead((in Counter counter) => counter.Value++);
+        stream.For((in Counter counter) => counter.Value++);
 
         Assert.Equal(1, derived.Value);
     }
@@ -180,11 +180,11 @@ public class FamilyMatchTests
         var stream = world.Query<Fox>(Match.Family).Stream();
 
         var sum = new Counter();
-        stream.ForRead(sum, (Counter uniform, in Fox _) => uniform.Value++);
+        stream.For(sum, (Counter uniform, in Fox _) => uniform.Value++);
         Assert.Equal(2, sum.Value);
 
         var entities = new List<Entity>();
-        stream.ForRead((in EntityRef entity, in Fox _) => entities.Add(entity));
+        stream.For((in EntityRef entity, in Fox _) => entities.Add(entity));
         Assert.Equal(2, entities.Count);
         Assert.Equal(2, entities.Distinct().Count());
     }
@@ -215,7 +215,7 @@ public class FamilyMatchTests
         var stream = world.Query<Pebble>(Match.Family).Stream();
 
         var visited = 0;
-        stream.ForRead((in Pebble _) => visited++);
+        stream.For((in Pebble _) => visited++);
         Assert.Equal(1, visited);
     }
 
@@ -236,6 +236,181 @@ public class FamilyMatchTests
         Assert.Throws<InvalidOperationException>(() => stream.Not(Comp<Rock>.Plain));
         Assert.Throws<InvalidOperationException>(() => stream.Job((ref Animal _) => { }));
         Assert.Throws<InvalidOperationException>(() => stream.Job(0, (int _, ref Animal _) => { }));
+    }
+
+
+    [Fact]
+    public void Family_For_Mixes_In_And_Ref_With_Method_Groups_And_Uniforms()
+    {
+        using var world = new World();
+        var stream = world.Stream<Animal, int>(Match.Family, Match.Plain);
+        var entity = world.Spawn().Add(new Fox()).Add(new Fennec()).Add(0);
+
+        static void Apply(in Animal animal, ref int value) => value += animal is Fennec ? 10 : 1;
+        stream.For(Apply);
+        Assert.Equal(11, entity.Ref<int>());
+
+        world.Stream<int, Animal>(Match.Plain, Match.Family)
+            .For(2, (int multiplier, in EntityRef e, ref int value, in Animal _) =>
+            {
+                Assert.Equal(entity, (Entity)e);
+                value *= multiplier;
+            });
+        Assert.Equal(44, entity.Ref<int>());
+        Assert.Throws<InvalidOperationException>(() => stream.For((ref Animal _, in int _) => { }));
+        Assert.Throws<InvalidOperationException>(() => world.Stream<Fox>().Blit(new Fox(), Match.Family));
+    }
+
+
+    [Fact]
+    public void Mixed_For_Also_Handles_Ordinary_Wildcards()
+    {
+        using var world = new World();
+        var target = world.Spawn();
+        var entity = world.Spawn().Add(2).Add(3, target).Add(0L);
+        world.Stream<int, long>(Match.Any, Match.Plain)
+            .For((in int value, ref long total) => total += value);
+        Assert.Equal(5L, entity.Ref<long>());
+    }
+
+
+    [Fact]
+    public void Family_For_And_Enumeration_Visit_The_Same_Cross_Product()
+    {
+        using var world = new World();
+        var fox = new Fox();
+        var fennec = new Fennec();
+        world.Spawn().Add(fox).Add(fennec);
+        var stream = world.Stream<Animal, Animal>(Match.Family);
+        var visits = new List<(Animal, Animal)>();
+        stream.For((in Animal a, in Animal b) => visits.Add((a, b)));
+
+        Assert.Equal(1, stream.Count);
+        Assert.Equal(4, visits.Distinct().Count());
+        Assert.Equal(stream.Select(row => (row.Item2, row.Item3)), visits);
+    }
+
+
+    [Fact]
+    public void Family_For_Resolves_Five_Slots_And_Uses_Current_Storage_After_Growth()
+    {
+        using var world = new World();
+        var stream = world.Stream<int, Animal, float, long, Fox>(
+            Match.Plain, Match.Family, Match.Plain, Match.Plain, Match.Family);
+        var first = world.Spawn().Add(1).Add(new Fennec()).Add(2f).Add(0L);
+        static void Update(ref int count, in Animal animal, in float delta, ref long total, in Fox fox)
+        {
+            Assert.Same(animal, fox);
+            total += count++ * (long)delta;
+        }
+        stream.For(Update);
+        for (var i = 0; i < 128; i++) world.Spawn().Add(1).Add(new Fennec()).Add(2f).Add(0L);
+        stream.For(Update);
+        Assert.Equal(6L, first.Ref<long>());
+        Assert.Equal(128, stream.Count(row => row.Item5 == 2L));
+        Assert.Throws<InvalidOperationException>(() =>
+            stream.For((in int _, in Animal _, in float _, in long _, ref Fox _) => { }));
+    }
+
+
+    [Fact]
+    public void Family_Read_And_Remove_Cover_Only_Plain_Family_Components()
+    {
+        using var world = new World();
+        var target = world.Spawn();
+        var entity = world.Spawn().Add(new Fox()).Add(new Fennec()).Add(new Fox(), target);
+        Assert.Equal(2, entity.Get<Animal>(Match.Family).Length);
+        entity.Remove<Animal>(Match.Family);
+        Assert.False(entity.Has<Animal>(Match.Family));
+        Assert.True(entity.Has<Fox>(target));
+
+        entity.Add(new Fennec()).Clear(typeof(Animal), Match.Family);
+        Assert.False(entity.Has<Fennec>());
+        entity.Add(new Fennec());
+        world.Query().Has<Fox>(Match.Family).Compile().Remove<Animal>(Match.Family);
+        Assert.False(entity.Has<Fennec>());
+        Assert.True(entity.Has<Fox>(target));
+
+        using var template = world.Template().Add(new Fox()).Remove<Animal>(Match.Family);
+        Assert.False(template.Spawn().Has<Fox>());
+    }
+
+
+    [Fact]
+    public void Strict_Removal_Rejects_Partial_Family_Matches()
+    {
+        using var world = new World();
+        using var family = world.Query().Has<Animal>(Match.Family).Compile().Batch();
+        Assert.Throws<InvalidOperationException>(() => family.Remove<Animal>());
+        Assert.Throws<InvalidOperationException>(() => family.Remove<Fennec>());
+        using var target = world.Query().Has<Animal>(Match.Target).Compile().Batch();
+        Assert.Throws<InvalidOperationException>(() => target.Remove<Animal>(Match.Family));
+        using var any = world.Query().Any<Fox>().Any<Rock>().Compile().Batch();
+        Assert.Throws<InvalidOperationException>(() => any.Remove<Animal>(Match.Family));
+    }
+
+
+    [Fact]
+    public void Family_Access_Respects_Base_Type_Ownership()
+    {
+        using var world = new World();
+        var other = world.AddAspect("Other", typeof(Fox));
+        var entity = world.Spawn().Add(new Fox());
+        Assert.False(entity.Has<Animal>(Match.Family));
+        Assert.Empty(entity.Get<Animal>(Match.Family));
+        var stream = other.Stream<Fox>();
+        stream.For((in EntityRef e, ref Fox _) => Assert.False(e.Has<Animal>(Match.Family)));
+        Assert.Throws<InvalidOperationException>(() => stream.Has(Comp<Animal>.Matching(Match.Family)));
+        Assert.Throws<InvalidOperationException>(() => stream.Query.Stream<Animal>(Match.Family));
+        entity.Clear(typeof(Animal), Match.Family);
+        Assert.True(entity.Has<Fox>());
+
+        using var template = world.Template().Add(new Fox()).Add(new Animal()).Needs<int>();
+        var spawned = template.Remove<Animal>(Match.Family).Spawn(1);
+        Assert.True(spawned.Has<Fox>());
+        Assert.False(spawned.Has<Animal>());
+    }
+
+
+    [Fact]
+    public void Family_For_Mixes_Inferred_Parameters_And_Defers_Structural_Changes()
+    {
+        using var world = new World();
+        var entity = world.Spawn().Add(new Fennec()).Add(0);
+        world.Stream<Animal, int>(Match.Family, Match.Plain).For((in e, in animal, ref value) =>
+        {
+            e.Remove<Animal>(Match.Family);
+            if (animal is Fennec && e.Has<Animal>(Match.Family)) value++;
+        });
+
+        Assert.Equal(1, entity.Ref<int>());
+        Assert.False(entity.Has<Fennec>());
+    }
+
+
+    [Fact]
+    public void Family_Excludes_Runtime_Root_Types()
+    {
+        using var world = new World();
+        world.Spawn().Add(new Fox()).Add(42);
+        Assert.Empty(world.Stream<object>(Match.Family));
+        Assert.Empty(world.Stream<ValueType>(Match.Family));
+    }
+
+
+    [Fact]
+    public void Confirming_A_Derived_Match_Does_Not_Allocate()
+    {
+        var bits = new ArchetypeBits(new Signature(TypeExpression.Of<Fennec>(Match.Plain)));
+        var family = TypeExpression.Of<Animal>(Match.Family);
+        Assert.True(bits.MatchesElement(family));
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var matches = 0;
+        for (var i = 0; i < 100; i++)
+            if (bits.MatchesElement(family)) matches++;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.Equal(100, matches);
+        Assert.Equal(0, allocated);
     }
 
 
@@ -264,10 +439,9 @@ public class FamilyMatchTests
         Assert.True(notFamily.SafeForAddition(TypeExpression.Of<Animal>(Match.Plain)));
         Assert.False(notFamily.SafeForAddition(TypeExpression.Of<Rock>(Match.Plain)));
 
-        // Bidirectional: a Family expression is covered by plain clause entries of derived types.
         var plainClause = new Mask().Has(TypeExpression.Of<Fennec>(Match.Plain));
-        Assert.True(plainClause.Bits.Has.MatchesBidirectional(TypeExpression.Of<Animal>(Match.Family)));
-        Assert.False(plainClause.Bits.Has.MatchesBidirectional(TypeExpression.Of<Rock>(Match.Family)));
+        Assert.True(plainClause.SafeForRemoval(TypeExpression.Of<Animal>(Match.Family)));
+        Assert.False(plainClause.SafeForRemoval(TypeExpression.Of<Rock>(Match.Family)));
     }
 
 

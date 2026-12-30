@@ -166,6 +166,13 @@ public partial class Aspect
 
         var type = TypeExpression.Of<T>(match);
         var meta = _meta[entity.Index];
+        if (type.Key == Key.Family)
+        {
+            var matches = meta.Archetype.MatchReadable(type);
+            var values = new T[matches.Length];
+            for (var i = 0; i < values.Length; i++) values[i] = matches[i].GetAs<T>(meta.Row);
+            return values;
+        }
         using var storages = meta.Archetype.Match<T>(type);
         return storages.Select(s => s[meta.Row]).ToArray();
     }

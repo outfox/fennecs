@@ -287,11 +287,9 @@ public class TypeExpressionTests(ITestOutputHelper output)
     [Fact]
     public void Family_Wildcard_Pairwise_Matches_Plain_Of_Its_Type()
     {
-        // Pairwise Family semantics cover only the same TypeId (self); derived-type
-        // matching crosses TypeIds and is handled by ArchetypeBits.
-        var family = new TypeExpression(PrimaryKind.Data, (TypeID)5, Key.Family);
-        var plain = new TypeExpression(PrimaryKind.Data, (TypeID)5, Key.Plain);
-        var otherPlain = new TypeExpression(PrimaryKind.Data, (TypeID)6, Key.Plain);
+        var family = TypeExpression.Of<string>(Match.Family);
+        var plain = TypeExpression.Of<string>(Match.Plain);
+        var otherPlain = TypeExpression.Of<int>(Match.Plain);
 
         Assert.True(family.Matches(plain));
         Assert.False(family.Matches(otherPlain));

@@ -392,6 +392,12 @@ public readonly record struct Entity : IAddRemove<Entity>, IHasTyped, IAddRemove
     {
         var expression = TypeExpression.Of(type, match);
 
+        if (match == Match.Family)
+        {
+            World.RemoveComponent(this, expression, RemoveConflict.Allow);
+            return this;
+        }
+
         if (!match.IsWildcard)
         {
             World.RemoveComponent(this, expression);

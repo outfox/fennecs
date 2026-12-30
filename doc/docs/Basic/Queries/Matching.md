@@ -166,9 +166,14 @@ Wildcards aren't just for matching – [`Remove<C>(Match)`](/docs/Basic/Entities
 
 ### Inheritance-Aware Matching (Family)
 
-`Match.Family` matches plain components of the given type **or any type derived from it** — the type
-itself included. Base classes are discovered automatically from each component type's inheritance
-chain (base classes only; interfaces do not participate), without consuming component TypeIDs.
+When you query a base class with `Match.Family`, fennECS finds plain components stored under
+that class or a derived class in the same [Aspect](/docs/Advanced/Aspects/Queries.md).
+A component stored as `Animal` matches `Animal` even if the instance happens to be a `Fox`.
+A query for `Fox` only sees components stored as `Fox` or one of its descendants.
+
+Family discovery follows base classes without assigning them component TypeIDs. It skips interfaces
+and stops before `object`, `ValueType` and `Enum`. Structs match only themselves.
+Entity Relations and Object Links never participate.
 
 ```cs
 class Animal { public int Age; }
@@ -186,27 +191,30 @@ var noAnimals = world.Query<Active>().Stream()
     .Not(Comp<Animal>.Matching(Match.Family));
 ```
 
-As a **Stream Type**, `Match.Family` delivers derived components *viewed as their base type* —
-read-only. Use the `ForRead` runners (components arrive as `in` parameters) or enumeration:
+As a **Stream Type**, a family lets you work with all its members through the base class.
+Use `in` for the family parameter in [`For`](/docs/Basic/Streams/Stream.For.md).
+Other parameters can still use `ref`.
 
 ```cs
-var stream = world.Query<Animal>(Match.Family).Stream();
-
-// Fox and Fennec components arrive as Animal references; mutate them through their members.
-stream.ForRead((in Animal animal) => animal.Age++);
+var stream = world.Stream<Animal>(Match.Family);
+stream.For((in Animal animal) => animal.Age++);
 
 foreach (var (entity, animal) in stream) { /* animal may be a Fennec */ }
 ```
 
-::: warning :neofox_think: READ-ONLY REFERENCES
-A `Storage<Fennec>` holds only Fennecs, so a Family Stream Type can never hand out a *writable*
-`ref Animal` — writing a plain `Animal` into that slot would corrupt the storage. Family streams
-therefore offer only `ForRead` (mutate class components in place through `in` references; the
-component slot itself cannot be reassigned) and enumeration. The `ref`-based `For`, `Job`, `Raw`,
-`Blit`, and `FilteredStream` views throw on Family streams.
+A filter selects an entity once. A family stream visits **each matching component**.
+An entity with both a `Fox` and a `Fennec` counts once in `stream.Count` and gets two visits.
+Two wildcard slots visit every combination, just like relation wildcards.
 
-`Match.Family` also matches **plain components only** — never Entity Relations or Object Links. On
-structs (which have no user base classes) it degrades to matching the type itself.
+`entity.Get<Animal>(Match.Family)` returns both animals. `Remove<Animal>(Match.Family)`
+removes both. A strict batch that requires an animal can remove the whole family, but that
+requirement alone cannot guarantee a particular species.
+
+::: warning :neofox_think: READ-ONLY REFERENCES
+An `in Animal` lets you change the animal's members. You cannot replace a stored `Fox` with
+a different `Animal`. Passing a family parameter by `ref` throws before any callback runs.
+Family streams also reject `Job`, `Raw`, `Blit` and filtered views. Put filters on the query
+before creating the stream.
 :::
 
 ## Conflicting Match Expressions

@@ -89,8 +89,8 @@ public readonly record struct Match
     /// Matches <b>Plain</b> Components of the given type <i>or any type derived from it</i> (base classes
     /// discovered from each Component type's inheritance chain).</para>
     /// <para>Usable in <see cref="QueryBuilder{C1}"/> Has/Not/Any clauses and filters on ordinary streams.
-    /// As a Stream Type, derived Component storages are available through read-only iteration with
-    /// <c>ForRead</c> or enumeration; writable runners and filtered views are not supported.</para>
+    /// For a Family stream slot, use <c>in</c> in <c>For</c> or enumerate. Other slots can use
+    /// <c>ref</c>. Each matching component gets a visit. Job, Raw, Blit and filtered views throw.</para>
     /// </summary>
     public static Match Family => new(Key.Family);
 

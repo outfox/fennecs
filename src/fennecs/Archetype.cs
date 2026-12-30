@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Collections;
+using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -110,41 +111,20 @@ public sealed class Archetype : IEnumerable<Entity>, IComparable<Archetype>
     }
 
 
-    /// <summary>
-    /// Resolves the storages matched by any expression form — including Family, which admits plain
-    /// storages of derived types — as untyped storages for read-only (covariant) access.
-    /// </summary>
-    internal PooledList<IStorage> MatchReadable(TypeExpression expression)
+    // Storage identities never change. Cache wildcard matches on first use, never spans or row counts.
+    private ImmutableDictionary<TypeExpression, IStorage[]> _readable = ImmutableDictionary<TypeExpression, IStorage[]>.Empty;
+
+    internal IStorage[] MatchReadable(TypeExpression expression)
     {
-        var result = PooledList<IStorage>.Rent();
+        Debug.Assert(expression.isWildcard);
+        if (_readable.TryGetValue(expression, out var cached)) return cached;
 
-        if (expression.Key == Key.Family)
-        {
-            foreach (var (type, index) in _storageIndices)
-            {
-                if (type.Key != default) continue;
-                if (type.TypeId == expression.TypeId)
-                {
-                    result.Add(Storages[index]);
-                    continue;
-                }
+        using var matches = PooledList<IStorage>.Rent();
+        foreach (var (candidate, index) in _storageIndices)
+            if (expression.Matches(candidate)) matches.Add(Storages[index]);
 
-                if (LanguageType.IsInFamily(expression.TypeId, type.TypeId)) result.Add(Storages[index]);
-            }
-        }
-        else if (expression.isWildcard)
-        {
-            foreach (var (type, index) in _storageIndices)
-            {
-                if (expression.Matches(type)) result.Add(Storages[index]);
-            }
-        }
-        else if (TryGetStorage(expression, out var storage))
-        {
-            result.Add(storage);
-        }
-
-        return result;
+        // A broad query can probe many unrelated families. Keep only actual matches.
+        return matches.Count == 0 ? [] : ImmutableInterlocked.GetOrAdd(ref _readable, expression, matches.ToArray());
     }
 
 

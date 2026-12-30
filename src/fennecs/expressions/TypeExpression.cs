@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
 
-using System.Collections.Immutable;
 using System.Diagnostics;
 
 namespace fennecs;
@@ -102,6 +101,9 @@ internal readonly record struct TypeExpression : IComparable<TypeExpression>
     /// <returns>true if the other expression is matched by this expression</returns>
     public bool Matches(TypeExpression other)
     {
+        if (Key == Key.Family)
+            return other.Key == default && Kind == other.Kind && LanguageType.IsInFamily(TypeId, other.TypeId);
+
         // Reject if Types (or storage kinds) are incompatible.
         if ((_value & TypeHeaderMask) != (other._value & TypeHeaderMask)) return false;
 
@@ -126,13 +128,19 @@ internal readonly record struct TypeExpression : IComparable<TypeExpression>
             SecondaryKind.Entity => otherKey.IsEntity,
             SecondaryKind.Object => otherKey.IsObject,
 
-            // Family matches Plain of its own type here; derived types differ in TypeId and are
-            // rejected by the header check above — inheritance matching is ArchetypeBits' job.
-            SecondaryKind.Family => otherKey == default,
-
             _ => key == otherKey,
         };
     }
+
+    // Family coverage is directional. Preserve the existing symmetric checks for relation wildcards.
+    internal bool AllowsRemovalOf(TypeExpression removal)
+    {
+        if (Key == Key.Family)
+            return removal.Key == Key.Family && LanguageType.IsInFamily(removal.TypeId, TypeId);
+        if (removal.Key == Key.Family) return removal.Matches(this);
+        return Equals(removal) || Matches(removal) || removal.Matches(this);
+    }
+
 
     /// <summary>
     /// Creates a new <see cref="TypeExpression"/> for a given Component type and Match term.

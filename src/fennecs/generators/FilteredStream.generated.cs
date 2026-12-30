@@ -103,8 +103,8 @@ namespace fennecs
             Stream = stream;
             _has = has;
             _not = not;
-            _hasBits = ClauseBits.Of(has.Select(comp => comp.Expression));
-            _notBits = ClauseBits.Of(not.Select(comp => comp.Expression));
+            _hasBits = ClauseBits.Filter(has, stream.Query.Aspect);
+            _notBits = ClauseBits.Filter(not, stream.Query.Aspect);
             _filter0 = filter0;
         }
         #endregion
@@ -935,8 +935,8 @@ namespace fennecs
             Stream = stream;
             _has = has;
             _not = not;
-            _hasBits = ClauseBits.Of(has.Select(comp => comp.Expression));
-            _notBits = ClauseBits.Of(not.Select(comp => comp.Expression));
+            _hasBits = ClauseBits.Filter(has, stream.Query.Aspect);
+            _notBits = ClauseBits.Filter(not, stream.Query.Aspect);
             _filter0 = filter0;
             _filter1 = filter1;
         }
@@ -1790,8 +1790,8 @@ namespace fennecs
             Stream = stream;
             _has = has;
             _not = not;
-            _hasBits = ClauseBits.Of(has.Select(comp => comp.Expression));
-            _notBits = ClauseBits.Of(not.Select(comp => comp.Expression));
+            _hasBits = ClauseBits.Filter(has, stream.Query.Aspect);
+            _notBits = ClauseBits.Filter(not, stream.Query.Aspect);
             _filter0 = filter0;
             _filter1 = filter1;
             _filter2 = filter2;
@@ -2668,8 +2668,8 @@ namespace fennecs
             Stream = stream;
             _has = has;
             _not = not;
-            _hasBits = ClauseBits.Of(has.Select(comp => comp.Expression));
-            _notBits = ClauseBits.Of(not.Select(comp => comp.Expression));
+            _hasBits = ClauseBits.Filter(has, stream.Query.Aspect);
+            _notBits = ClauseBits.Filter(not, stream.Query.Aspect);
             _filter0 = filter0;
             _filter1 = filter1;
             _filter2 = filter2;
@@ -3569,8 +3569,8 @@ namespace fennecs
             Stream = stream;
             _has = has;
             _not = not;
-            _hasBits = ClauseBits.Of(has.Select(comp => comp.Expression));
-            _notBits = ClauseBits.Of(not.Select(comp => comp.Expression));
+            _hasBits = ClauseBits.Filter(has, stream.Query.Aspect);
+            _notBits = ClauseBits.Filter(not, stream.Query.Aspect);
             _filter0 = filter0;
             _filter1 = filter1;
             _filter2 = filter2;

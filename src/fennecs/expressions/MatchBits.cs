@@ -39,17 +39,7 @@ internal readonly struct ClauseBits
     /// <summary>Union of all <see cref="Keyed"/> patterns: group-level bloom reject in one op.</summary>
     internal readonly KeyBloom KeyedBloom;
 
-    /// <summary>TypeIds having ≥1 specific Entity-keyed entry. (bidirectional SafeFor* tests only)</summary>
-    internal readonly TypeBits SpecEntity;
-
-    /// <summary>TypeIds having ≥1 specific Object-keyed entry. (bidirectional SafeFor* tests only)</summary>
-    internal readonly TypeBits SpecObject;
-
-    /// <summary>Family (inheritance-aware) entries: match plain Components of their type or any derived type.</summary>
-    internal readonly KeyedEntry[] Family;
-
-    /// <summary>TypeIds of the plain entries, for the bidirectional Family arm. (SafeFor* tests only)</summary>
-    internal readonly TypeID[] PlainIds;
+    internal readonly TypeID[] Family;
 
     internal readonly bool IsEmpty;
 
@@ -57,8 +47,7 @@ internal readonly struct ClauseBits
 
 
     private ClauseBits(TypeBits plain, TypeBits wildAny, TypeBits wildTarget, TypeBits wildEntity,
-        TypeBits wildObject, KeyedEntry[] keyed, KeyBloom keyedBloom, TypeBits specEntity, TypeBits specObject,
-        KeyedEntry[] family, TypeID[] plainIds)
+        TypeBits wildObject, KeyedEntry[] keyed, KeyBloom keyedBloom, TypeID[] family)
     {
         Plain = plain;
         WildAny = wildAny;
@@ -67,20 +56,27 @@ internal readonly struct ClauseBits
         WildObject = wildObject;
         Keyed = keyed;
         KeyedBloom = keyedBloom;
-        SpecEntity = specEntity;
-        SpecObject = specObject;
         Family = family;
-        PlainIds = plainIds;
         IsEmpty = plain.IsEmpty && wildAny.IsEmpty && wildTarget.IsEmpty && wildEntity.IsEmpty
                   && wildObject.IsEmpty && keyed.Length == 0 && family.Length == 0;
     }
 
 
+    internal static ClauseBits Filter(IReadOnlyCollection<Comp> components, Aspect aspect)
+    {
+        if (components.Count == 0) return Empty;
+
+        var bits = Of(components.Select(comp => comp.Expression));
+        foreach (var id in bits.Family)
+            aspect.AssertOwned(new TypeExpression(PrimaryKind.Data, id, Key.Family));
+        return bits;
+    }
+
+
     internal static ClauseBits Of(IEnumerable<TypeExpression> clause)
     {
-        List<TypeID> plain = [], wildAny = [], wildTarget = [], wildEntity = [], wildObject = [];
-        List<TypeID> specEntity = [], specObject = [];
-        List<KeyedEntry> keyed = [], family = [];
+        List<TypeID>? plain = null, wildAny = null, wildTarget = null, wildEntity = null, wildObject = null, family = null;
+        List<KeyedEntry>? keyed = null;
         var keyedBloom = KeyBloom.Empty;
 
         foreach (var expression in clause)
@@ -88,17 +84,17 @@ internal readonly struct ClauseBits
             var key = expression.Key;
             if (key == default)
             {
-                plain.Add(expression.TypeId);
+                (plain ??= []).Add(expression.TypeId);
             }
             else if (key.IsWildcard)
             {
                 switch (key.Kind)
                 {
-                    case SecondaryKind.Any: wildAny.Add(expression.TypeId); break;
-                    case SecondaryKind.Target: wildTarget.Add(expression.TypeId); break;
-                    case SecondaryKind.Entity: wildEntity.Add(expression.TypeId); break;
-                    case SecondaryKind.Object: wildObject.Add(expression.TypeId); break;
-                    case SecondaryKind.Family: family.Add(new(expression)); break;
+                    case SecondaryKind.Any: (wildAny ??= []).Add(expression.TypeId); break;
+                    case SecondaryKind.Target: (wildTarget ??= []).Add(expression.TypeId); break;
+                    case SecondaryKind.Entity: (wildEntity ??= []).Add(expression.TypeId); break;
+                    case SecondaryKind.Object: (wildObject ??= []).Add(expression.TypeId); break;
+                    case SecondaryKind.Family: (family ??= []).Add(expression.TypeId); break;
                     default:
                         throw new NotSupportedException($"Unsupported Wildcard in clause: {expression}");
                 }
@@ -107,22 +103,20 @@ internal readonly struct ClauseBits
             {
                 Debug.Assert(key.IsRelation, $"Clause entry is neither Plain, Wildcard, nor specific: {expression}");
                 var entry = new KeyedEntry(expression);
-                keyed.Add(entry);
+                (keyed ??= []).Add(entry);
                 keyedBloom = keyedBloom.Union(entry.Pattern);
-                (key.IsObject ? specObject : specEntity).Add(expression.TypeId);
             }
         }
 
         return new(
             Plane(plain), Plane(wildAny), Plane(wildTarget), Plane(wildEntity), Plane(wildObject),
-            keyed.ToArray(), keyedBloom, Plane(specEntity), Plane(specObject),
-            family.ToArray(), plain.ToArray());
+            keyed?.ToArray() ?? [], keyedBloom, family?.ToArray() ?? []);
     }
 
 
-    private static TypeBits Plane(List<TypeID> typeIds)
+    private static TypeBits Plane(List<TypeID>? typeIds)
     {
-        if (typeIds.Count == 0) return TypeBits.Empty;
+        if (typeIds is null) return TypeBits.Empty;
 
         var max = 0;
         foreach (var id in typeIds) max = Math.Max(max, id);
@@ -130,86 +124,6 @@ internal readonly struct ClauseBits
         var words = TypeBits.AllocateFor(max);
         foreach (var id in typeIds) TypeBits.Set(words, id);
         return new(words);
-    }
-
-
-    /// <summary>
-    /// Bidirectional single-expression test: does <paramref name="expression"/> match, or get matched by,
-    /// any clause entry? (the symmetrized pairwise semantics of Batch conflict checks)
-    /// </summary>
-    internal bool MatchesBidirectional(TypeExpression expression)
-    {
-        var typeId = expression.TypeId;
-        var key = expression.Key;
-
-        if (key == default) return Plain.Get(typeId) || WildAny.Get(typeId) || FamilyCovers(typeId);
-
-        if (!key.IsWildcard)
-        {
-            if (WildAny.Get(typeId) || WildTarget.Get(typeId)) return true;
-            if ((key.IsObject ? WildObject : WildEntity).Get(typeId)) return true;
-
-            if (Keyed.Length == 0 || !KeyedBloom.MayContain(KeyBloom.Of(expression.Raw))) return false;
-            foreach (var entry in Keyed)
-                if (entry.Expression.Equals(expression)) return true;
-            return false;
-        }
-
-        var anyWildPlane = WildAny.Get(typeId) || WildTarget.Get(typeId)
-                           || WildEntity.Get(typeId) || WildObject.Get(typeId);
-
-        return key.Kind switch
-        {
-            SecondaryKind.Any => Plain.Get(typeId) || SpecEntity.Get(typeId) || SpecObject.Get(typeId)
-                                 || anyWildPlane,
-            SecondaryKind.Target => SpecEntity.Get(typeId) || SpecObject.Get(typeId) || anyWildPlane,
-            SecondaryKind.Entity => SpecEntity.Get(typeId) || WildAny.Get(typeId) || WildTarget.Get(typeId)
-                                    || WildEntity.Get(typeId),
-            SecondaryKind.Object => SpecObject.Get(typeId) || WildAny.Get(typeId) || WildTarget.Get(typeId)
-                                    || WildObject.Get(typeId),
-            SecondaryKind.Family => WildAny.Get(typeId) || WildTarget.Get(typeId) || FamilyIdPresent(typeId)
-                                    || PlainDescendsFrom(typeId),
-            _ => throw new NotSupportedException($"Unsupported Wildcard expression: {expression}"),
-        };
-    }
-
-
-    // Does any Family entry cover this plain TypeId? (same type, or one of its base classes)
-    private bool FamilyCovers(TypeID typeId)
-    {
-        if (Family.Length == 0) return false;
-
-        foreach (var entry in Family)
-        {
-            var baseId = entry.Expression.TypeId;
-            if (baseId == typeId) return true;
-
-            if (LanguageType.IsInFamily(baseId, typeId)) return true;
-        }
-
-        return false;
-    }
-
-
-    private bool FamilyIdPresent(TypeID typeId)
-    {
-        foreach (var entry in Family)
-            if (entry.Expression.TypeId == typeId) return true;
-        return false;
-    }
-
-
-    // Does any plain entry name this type, or a type derived from it?
-    private bool PlainDescendsFrom(TypeID baseId)
-    {
-        foreach (var plainId in PlainIds)
-        {
-            if (plainId == baseId) return true;
-
-            if (LanguageType.IsInFamily(baseId, plainId)) return true;
-        }
-
-        return false;
     }
 }
 
@@ -380,7 +294,7 @@ internal readonly struct ArchetypeBits
 
         foreach (var entry in clause.Family)
         {
-            if (!MatchesFamily(entry.Expression.TypeId)) return false;
+            if (!MatchesFamily(entry)) return false;
         }
 
         if (clause.Keyed.Length == 0) return true;
@@ -408,7 +322,7 @@ internal readonly struct ArchetypeBits
 
         foreach (var entry in clause.Family)
         {
-            if (MatchesFamily(entry.Expression.TypeId)) return true;
+            if (MatchesFamily(entry)) return true;
         }
 
         // Group-level certain NO in one op; a bloom maybe alone must never count as a hit.

@@ -31,22 +31,21 @@ Every `Has/Not/Any` accepts an optional `Match` (see SKILL.md table) or a
 
 `Entity.Any` ≡ `Match.Entity`; `Link.Any` ≡ `Match.Object`.
 
-`Match.Family` is inheritance-aware: it matches plain components of the named
-type or any type derived from it (self included; base-class chains only,
-interfaces don't participate; structs degrade to self-only). Legal in
-`Has/Not/Any` and stream filters (`Comp<T>.Matching(Match.Family)`), and as a
-*stream type* with **read-only** data access: derived components arrive viewed
-as their base type via the `ForRead` runners (`in` parameters — mutate class
-components through their members; the slot can't be reassigned) or enumeration.
-The writable surfaces (`ref`-based `For`, `Job`, `Raw`, `Blit`, and
-`Has/Not/Where` filter views) throw on Family streams, because a writable
-`ref Base` over a `Storage<Derived>` could store a non-derived instance:
+Use `Match.Family` for plain components stored as a base class or descendant in the same Aspect.
+Interfaces and runtime roots (`object`, `ValueType`, `Enum`) are excluded from discovery.
+Use it in Has/Not/Any, as a filter on an ordinary stream, or as a stream type.
+A family stream visits each matching component. Multiple wildcards visit every combination.
+Use `For` with `in` for family slots and `in` or `ref` for others, or enumerate.
+You can mutate class members through `in`. Replacing a family slot, using Job/Raw/Blit,
+or creating a filtered view of a family stream throws.
 
 ```csharp
 var animals = world.Query<Animal>(Match.Family).Stream();
-animals.ForRead((in Animal a) => a.Tick());          // Fox, Fennec arrive as Animal
-animals.ForRead(dt, (float dt, in Animal a) => …);   // uniform variant
-animals.ForRead((in EntityRef e, in Animal a) => …); // entity variant (4 overloads total)
+animals.For((in Animal a) => a.Tick());          // Fox, Fennec arrive as Animal
+animals.For(dt, (float dt, in Animal a) => …);   // uniform variant
+animals.For((in EntityRef e, in Animal a) => …);
+world.Stream<Effect, Health>(Match.Family, Match.Plain)
+     .For((in Effect effect, ref Health health) => health.Value += effect.Delta);
 ```
 
 - Queries are cached per world: compiling an identical expression returns the

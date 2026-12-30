@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Collections;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using fennecs.pools;
 
 namespace fennecs;
@@ -540,87 +541,58 @@ public static class Cross
 
     #region Read Join
 
-    /// <summary>
-    /// Read-only Cross-Join over untyped storages: serves every stream type form, including
-    /// <see cref="fennecs.Match.Family"/>, whose derived storages are viewed covariantly as their base type.
-    /// </summary>
-    internal readonly struct ReadJoin : IDisposable
+    // Each cursor belongs to one iteration. Only the immutable wildcard results are shared.
+    internal struct ReadJoin
     {
-        private readonly int[] _counter;
-        private readonly int[] _limiter;
-
-        private readonly PooledList<IStorage> _storages0;
-        private readonly PooledList<IStorage>? _storages1;
-        private readonly PooledList<IStorage>? _storages2;
-        private readonly PooledList<IStorage>? _storages3;
-        private readonly PooledList<IStorage>? _storages4;
-
-        private readonly int _arity;
-        private readonly bool _populated;
-
-
-        internal ReadJoin(Archetype archetype, ReadOnlySpan<TypeExpression> streamTypes)
+        [InlineArray(5)]
+        private struct Slots
         {
-            Debug.Assert(streamTypes.Length is >= 1 and <= 5, "Unsupported stream type arity.");
-
-            _arity = streamTypes.Length;
-            _counter = ArrayPool.Rent(_arity);
-            _limiter = ArrayPool.Rent(_arity);
-            _populated = true;
-
-            _storages0 = archetype.MatchReadable(streamTypes[0]);
-            if (_arity > 1) _storages1 = archetype.MatchReadable(streamTypes[1]);
-            if (_arity > 2) _storages2 = archetype.MatchReadable(streamTypes[2]);
-            if (_arity > 3) _storages3 = archetype.MatchReadable(streamTypes[3]);
-            if (_arity > 4) _storages4 = archetype.MatchReadable(streamTypes[4]);
-
-            for (var slot = 0; slot < _arity; slot++)
-            {
-                _counter[slot] = 0;
-                _limiter[slot] = Slot(slot).Count;
-                _populated &= _limiter[slot] > 0;
-            }
+            private Slot _first;
         }
 
-
-        private PooledList<IStorage> Slot(int slot) => slot switch
+        private struct Slot
         {
-            0 => _storages0,
-            1 => _storages1!,
-            2 => _storages2!,
-            3 => _storages3!,
-            _ => _storages4!,
-        };
+            internal IStorage? Direct;
+            internal IStorage[]? Matches;
+            internal int Index;
 
+            internal readonly IStorage Current => Direct ?? Matches![Index];
+        }
 
-        /// <summary>Read-only view of the current permutation's storage for the given slot, as C.</summary>
-        internal ReadOnlySpan<C> Span<C>(int slot) => Slot(slot)[_counter[slot]].ReadAs<C>();
+        private Slots _slots;
+        private readonly int _arity;
 
-        /// <summary>Single element of the current permutation's storage for the given slot, as C.</summary>
-        internal C Get<C>(int slot, int row) => Slot(slot)[_counter[slot]].GetAs<C>(row);
+        internal ReadJoin(Archetype table, ReadOnlySpan<TypeExpression> types)
+        {
+            Debug.Assert(types.Length is >= 1 and <= 5);
+            for (var i = 0; i < types.Length; i++)
+            {
+                ref var slot = ref _slots[i];
+                if (types[i].isWildcard)
+                {
+                    slot.Matches = table.MatchReadable(types[i]);
+                    if (slot.Matches.Length == 0) return;
+                }
+                else if (!table.TryGetStorage(types[i], out slot.Direct)) return;
+            }
+            _arity = types.Length;
+        }
 
+        internal readonly bool Empty => _arity == 0;
+        internal readonly ReadOnlySpan<C> Span<C>(int slot) => _slots[slot].Current.ReadAs<C>();
+        internal readonly Span<C> Writable<C>(int slot) => ((Storage<C>)_slots[slot].Current).Span;
+        internal readonly C Get<C>(int slot, int row) => _slots[slot].Current.GetAs<C>(row);
 
         internal bool Iterate()
         {
-            Debug.Assert(_counter.Length >= _arity && _limiter.Length >= _arity);
-            return FullPermutation(_counter.AsSpan(0, _arity), _limiter.AsSpan(0, _arity));
-        }
-
-
-        internal bool Empty => !_populated;
-
-
-        public void Dispose()
-        {
-            if (_counter is null) return;
-
-            _storages0.Dispose();
-            _storages1?.Dispose();
-            _storages2?.Dispose();
-            _storages3?.Dispose();
-            _storages4?.Dispose();
-            ArrayPool.Return(_counter);
-            ArrayPool.Return(_limiter);
+            for (var i = 0; i < _arity; i++)
+            {
+                ref var slot = ref _slots[i];
+                if (slot.Matches is null) continue;
+                if (++slot.Index < slot.Matches.Length) return true;
+                slot.Index = 0;
+            }
+            return false;
         }
     }
 

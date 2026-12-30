@@ -81,7 +81,7 @@ public readonly struct Batch : IDisposable, IAddRemove<Batch>
 
         if (RemoveMode == RemoveConflict.Strict && !_mask.SafeForRemoval(typeExpression))
             throw new InvalidOperationException(
-                $"TypeExpression {typeExpression} is not included via Has<T> or Any<T> by this Query/Mask, removals could cause unintended runtime state. See QueryBuilder.Has<T>(). See RemoveConflict.Disallow, RemoveConflict.Skip.");
+                $"The query does not guarantee {typeExpression}. Require it with Has or use RemoveConflict.Allow.");
 
         // Matches is checked both ways so Wildcard removals conflict with concrete additions of the same type.
         if (ConflictsWith(typeExpression, Additions))
@@ -101,10 +101,6 @@ public readonly struct Batch : IDisposable, IAddRemove<Batch>
         foreach (var other in others)
         {
             if (expression.Equals(other) || expression.Matches(other) || other.Matches(expression)) return true;
-            if (expression.Key == Key.Family && other.Key == default
-                && LanguageType.IsInFamily(expression.TypeId, other.TypeId)) return true;
-            if (other.Key == Key.Family && expression.Key == default
-                && LanguageType.IsInFamily(other.TypeId, expression.TypeId)) return true;
         }
 
         return false;

@@ -155,8 +155,8 @@ namespace fennecs
             Stream = stream;
             _has = has;
             _not = not;
-            _hasBits = ClauseBits.Of(has.Select(comp => comp.Expression));
-            _notBits = ClauseBits.Of(not.Select(comp => comp.Expression));
+            _hasBits = ClauseBits.Filter(has, stream.Query.Aspect);
+            _notBits = ClauseBits.Filter(not, stream.Query.Aspect);
 <# for (var i = 0; i < n; i++) { #>
             _filter<#= i #> = filter<#= i #>;
 <# } #>

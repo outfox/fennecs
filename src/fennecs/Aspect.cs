@@ -316,41 +316,38 @@ public sealed partial class Aspect : IEnumerable<Entity>
     internal int ArchetypeCount => _archetypes.Count;
 
 
+    internal void AssertOwned(TypeExpression type)
+    {
+        if (type.TypeId == LanguageType.EntityId) return;
+        var owner = World.AspectOf(type);
+        if (owner != this)
+            throw new InvalidOperationException(
+                $"Query on Aspect \"{Name}\" includes {type}, which is stored in Aspect \"{owner.Name}\". " +
+                "A Query can only match Component types of a single Aspect.");
+    }
+
+
     internal Query CompileQuery(Mask mask)
     {
+        var key = mask.GetHashCode();
+        if (_queryCache.TryGetValue(key, out var query)) return query;
+
         var copy = mask.Clone();
-
-        // Return cached query if available.
-        if (_queryCache.TryGetValue(copy.GetHashCode(), out var query))
-        {
-            copy.Dispose();
-            return query;
-        }
-
         try
         {
             // A Query matches Archetypes of exactly one Aspect; reject types stored elsewhere.
             // (cached queries were already validated when first compiled)
             foreach (var type in copy.HasTypes.Concat(copy.NotTypes).Concat(copy.AnyTypes))
-            {
-                if (type.TypeId == LanguageType.EntityId) continue;
-
-                var owner = World.AspectOf(type);
-                if (owner == this) continue;
-
-                throw new InvalidOperationException(
-                    $"Query on Aspect \"{Name}\" includes {type}, which is stored in Aspect \"{owner.Name}\". " +
-                    "A Query can only match Component types of a single Aspect.");
-            }
+                AssertOwned(type);
 
             // Create a new query and cache it.
-            var maskBits = copy.Bits;
+            var maskBits = MaskBits.Of(copy);
             var matchingTables = new SortedSet<Archetype>(_archetypes.Where(table => table.Matches(maskBits)));
 
             query = new(this, copy, maskBits, matchingTables);
 
             _queries.Add(query);
-            _queryCache.Add(copy.GetHashCode(), query);
+            _queryCache.Add(key, query);
             return query;
         }
         catch

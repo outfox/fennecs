@@ -1,7 +1,7 @@
 ---
 title: 🥇For
 order: 1
-description: 'Stream.For runs your delegate for every Entity in a fennecs Query on the calling thread, with ref component parameters, uniforms, and EntityRef access.'
+description: 'Stream.For runs your delegate for every Entity in a fennecs Query on the calling thread, with in or ref component parameters, uniforms, and EntityRef access.'
 ---
 
 # FOR: Flexible Query Workloads
@@ -53,6 +53,30 @@ myStream.For(
 ```
 :::
 
+### Mixing `in` and `ref`
+
+Choose access per component. Use `in` to read a slot and `ref` to write it. This works with
+uniforms and `EntityRef` too. A [family](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family)
+parameter always takes `in`.
+
+```cs
+abstract class Effect { public abstract int Delta { get; } }
+class Burning : Effect { public override int Delta => -3; }
+class Regeneration : Effect { public override int Delta => 1; }
+record struct Health(int Value);
+```
+
+```cs
+var effects = world.Stream<Effect, Health>(Match.Family, Match.Plain);
+var hero = world.Spawn().Add(new Health(10)).Add(new Burning()).Add(new Regeneration());
+
+effects.For((in Effect effect, ref Health health) => health.Value += effect.Delta);
+// Two visits. The hero now has 8 health.
+```
+
+The same `Burning` component remains available through `world.Stream<Burning>()`.
+Adding another `Effect` subclass needs no change to the loop.
+
 ### Syntax... with Entity!
 
 Sometimes you need to know about the Entities that you're working on, often to add/remove components (or despawn) them. An `EntityRef` is passed in right before the Component parameters, and must use the `in` keyword. Any structural changes you make through it are deferred until the Runner completes.
@@ -92,7 +116,7 @@ myStream.For(
 ```
 
 ## Description
-Calls a [`ComponentAction`](Delegates.md#ComponentAction-and-UniformComponentAction) or  [`EntityComponentAction`](Delegates.md#entitycomponentaction-and-uniformentitycomponentaction) delegate for each Entity in the Query, providing the Components that match the ==Stream Types== as `ref` parameters, and an `EntityRef` as an `in` parameter.
+Calls a [`ComponentAction`](Delegates.md#ComponentAction-and-UniformComponentAction) or  [`EntityComponentAction`](Delegates.md#entitycomponentaction-and-uniformentitycomponentaction) delegate for each Entity in the Query, providing the Components that match the ==Stream Types== as `in` or `ref` parameters, and an optional `EntityRef` as an `in` parameter.
 
 > "**For**" is always there "**For U**"... and _gets it done_ in a quick, predictable, reliable way.  Chances are you can ship your entire game with just this one. Let us know how it went!
 ::: tip :neofox_glasses::neofox_glasses: DOUBLE SUPERNERD PRO TIP
