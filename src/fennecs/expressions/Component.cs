@@ -32,7 +32,7 @@ public readonly record struct Component
     {
         get
         {
-            if (Expression.Key.IsEntity) return World.EntityFor(Expression.Key);
+            if (isRelation) return _target;
             throw new InvalidOperationException("Component is not a relation.");
         }
     }
@@ -55,14 +55,16 @@ public readonly record struct Component
     /// </summary>
     public override string ToString() => $"Component<{Type.Name}>({Expression.Match})";
 
-    private World World { get; }
+    // The exact handle, taken while the relation existed. The Key in the Expression has no generation.
+    private readonly Entity _target;
+
     internal TypeExpression Expression { get; }
 
     internal Component(TypeExpression expression, IStrongBox box, World world)
     {
-        World = world;
         Expression = expression;
         Box = box;
+        if (expression.Key.IsEntity) _target = world.EntityFor(expression.Key);
     }
 
     #region DEPRECATED
@@ -130,23 +132,6 @@ public readonly record struct Component
 /// </remarks>
 public readonly record struct Comp : IComparable<Comp>
 {
-    /*
-    /// <summary>
-    /// The backing Type of this Component Expression.
-    /// </summary>
-    public Type Type => Expression.Type;
-
-    /// <summary>
-    /// Match against a strongly typed Component Expression.
-    /// </summary>
-    public bool Matches<T>(Comp<T> other) => Expression.Matches(other.Expression);
-
-    /// <summary>
-    /// Match against a generic Component Expression.
-    /// </summary>
-    public bool Matches(Comp other) => Expression.Matches(other.Expression);
-    */
-
     internal readonly TypeExpression Expression;
 
     internal Comp(TypeExpression expression)

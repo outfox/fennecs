@@ -258,32 +258,6 @@ internal class Storage<T> : IStorage
     {
         destination.Append(Span);
         Clear();
-
-        // TODO: This will get changed with Chunks, so chunks can be moved instead of copied. 
-        // TODO: This is a older, potentially huge optimization, but it struggles with backfill logic. 
-        // (i.e. what if there's nothing to migrate yet, but we are going to need to backfill?)
-        // (and what's the case for swap vs. copy?)
-        // (and despite saving CPU on the copy, Meta updates will be much more expensive)
-        // (meaning there's not a direct correlation between Storage size and efficiency)
-        /*
-        if (destination.Count >= Count)
-        {
-            destination.Append(Span);
-        }
-        else
-        {
-            // In many cases, we're migrating a much larger Archetype/Storage into a smaller
-            // or empty one. We then just perform the copy operation the other way around...
-            Append(destination.Span);
-
-            // ... and we just switch counts and data pointers for this storage.
-            (_data, destination._data) = (destination._data, _data);
-            (Count, destination.Count) = (destination.Count, Count);
-        }
-
-        // We are still the "source" archetype, so we are expected to be empty (and we do the emptying)
-        Clear();
-        */
     }
 
     /// <summary>

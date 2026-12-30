@@ -77,19 +77,6 @@ public sealed partial class Query : IReadOnlySet<Entity>, IDisposable, IBatchBeg
 
     #region Internals
 
-    /*
-    /// <summary>
-    /// Array of TypeExpressions for the Output Stream of this Query.
-    /// Mutated by Filter Expressions.
-    /// </summary>
-    internal readonly ReadOnlySpan<TypeExpression> streamTypes;
-
-    /// <summary>
-    /// Filters for the Archetypes matched by the StreamTypes (must match)
-    /// </summary>
-    private readonly List<TypeExpression> _streamFilters;
-    */
-
     /// <summary>
     /// This query's currently matched Archetypes.
     /// (affected by filters)
@@ -387,13 +374,12 @@ public sealed partial class Query : IReadOnlySet<Entity>, IDisposable, IBatchBeg
     /// <summary>
     /// Despawn all Entities matched by this Query.
     /// </summary>
-    public void Despawn()
-    {
-        while (Archetypes.Any(a => a.Count > 0))
-        {
-            Truncate(0);
-        }
-    }
+    /// <remarks>
+    /// This affects exactly the Entities matched at the time of the call. Entities that lose a Relation because
+    /// its target despawns here will stay alive, even if the Query matches them afterwards.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">if the World is locked</exception>
+    public void Despawn() => Truncate(0);
 
     /// <summary>
     /// Despawn all Entities above the specified count in the Query, using the specified mode of distribution.
@@ -414,25 +400,27 @@ public sealed partial class Query : IReadOnlySet<Entity>, IDisposable, IBatchBeg
         if (World.Mode != World.WorldMode.Immediate)
             throw new InvalidOperationException("Query.Truncate can only be used in Immediate mode.");
 
-        using var worldLock = World.Lock();
-
         var count = Count;
         if (count <= maxEntityCount) return;
 
+        // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+        var doomed = new List<EntityIndex>();
         foreach (var archetype in Archetypes)
         {
             switch (mode)
             {
                 case TruncateMode.PerArchetype:
-                    archetype.Truncate(maxEntityCount);
+                    archetype.Take(maxEntityCount, doomed);
                     break;
                 case TruncateMode.Proportional:
                 default:
                     var ratio = (float)maxEntityCount / count;
-                    archetype.Truncate((int)Math.Round(ratio * archetype.Count));
+                    archetype.Take((int)Math.Round(ratio * archetype.Count), doomed);
                     break;
             }
         }
+
+        World.Recycle(Aspect, doomed);
     }
 
 
@@ -465,8 +453,6 @@ public sealed partial class Query : IReadOnlySet<Entity>, IDisposable, IBatchBeg
 
         Disposed = true;
 
-        //Archetypes.Dispose();
-
         Aspect.RemoveQuery(this);
         Mask.Dispose();
     }
@@ -475,7 +461,3 @@ public sealed partial class Query : IReadOnlySet<Entity>, IDisposable, IBatchBeg
 
     #endregion
 }
-
-
-// ReSharper disable InconsistentNaming
-// ReSharper disable IdentifierTypo

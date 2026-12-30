@@ -154,9 +154,8 @@ public partial class Aspect
 
     internal Signature GetSignature(Entity entity)
     {
-        var meta = _meta[entity.Index];
-        var array = meta.Archetype.Signature;
-        return array;
+        // An Entity spawned while the World is locked has not joined yet, but has the entity column in any case.
+        return Contains(entity) ? _meta[entity.Index].Archetype.Signature : Root.Signature;
     }
 
 

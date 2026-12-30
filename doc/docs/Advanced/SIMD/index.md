@@ -15,7 +15,7 @@ Queries expose a set of SIMD operations that allow you to perform *bulk mutation
 ![a fennec splashes a paintbucket at an entire wall ](/img/fennec-blit.png)
 *"Imagine getting all your work done at once!"*
 
-The most prominent SIMD operation is `Blit`, which writes the component value to all entities in the Stream's Query. `C` must be one of the [Stream Types](/docs/Basic/Streams/index.md#stream-types). It requires no additional setup and is always safe.
+The most prominent SIMD operation is `Blit`, which writes the component value to all entities in the Stream's Query. `C` must be one of the [Stream Types](/docs/Basic/Streams/index.md#stream-types). It writes to the components the Stream iterates, so a Stream over a relation writes that relation's backing data. Pass a Match Expression to write to others of the same type. It requires no additional setup.
 
 ```csharp
 var myStream = new Query<Velocity, Position>().Stream();

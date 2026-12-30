@@ -99,7 +99,7 @@ public readonly record struct Entity : IAddRemove<Entity>, IHasTyped, IAddRemove
     /// <returns>ref C, reference to the Component</returns>
     /// <remarks>The reference may be left dangling if changes to the world are made after acquiring it. Use with caution.</remarks>
     /// <exception cref="ObjectDisposedException">If the Entity is not Alive.</exception>
-    /// <exception cref="KeyNotFoundException">If no C or C(Target) exists in any of the World's tables for Entity.</exception>
+    /// <exception cref="InvalidOperationException">If the Entity does not have the Component.</exception>
     public ref C Ref<C>(Match match) where C : notnull => ref World.GetComponent<C>(this, match);
 
     /// <summary>
@@ -110,7 +110,7 @@ public readonly record struct Entity : IAddRemove<Entity>, IHasTyped, IAddRemove
     /// <returns>ref C, reference to the Component</returns>
     /// <remarks>The reference may be left dangling if changes to the world are made after acquiring it. Use with caution.</remarks>
     /// <exception cref="ObjectDisposedException">If the Entity is not Alive.</exception>
-    /// <exception cref="KeyNotFoundException">If no C or C(Target) exists in any of the World's tables for Entity.</exception>
+    /// <exception cref="InvalidOperationException">If the Entity does not have the Component.</exception>
     public ref L Ref<L>(Link<L> link) where L : class => ref World.GetComponent<L>(this, link);
 
 
@@ -205,7 +205,7 @@ public readonly record struct Entity : IAddRemove<Entity>, IHasTyped, IAddRemove
     /// <returns>Entity struct itself, allowing for method chaining.</returns>
     public Entity Remove<R>(Entity relation) where R : notnull
     {
-        World.RemoveComponent(this, TypeExpression.Of<R>(new Relate(relation)));
+        World.RemoveComponent(this, TypeExpression.Of<R>(relation));
         return this;
     }
 
@@ -277,7 +277,7 @@ public readonly record struct Entity : IAddRemove<Entity>, IHasTyped, IAddRemove
 
 
     /// <inheritdoc />
-    public bool Has<R>(Entity relation) where R : notnull => World.HasComponent<R>(this, new Relate(relation));
+    public bool Has<R>(Entity relation) where R : notnull => (relation.Alive || relation == default) && World.HasComponent<R>(this, new Match(relation.Key));
 
 
     /// <inheritdoc />

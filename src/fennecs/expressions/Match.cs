@@ -1,3 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
+
 namespace fennecs;
 
 /// <summary>
@@ -19,7 +22,20 @@ public readonly record struct Match
     /// </para>
     /// <para>Use it freely in filter expressions. See <see cref="QueryBuilder"/> for how to apply it in queries.</para>
     /// </summary>
-    public static Match Relation(Entity other) => new(other.Key);
+    /// <exception cref="ObjectDisposedException">if the Entity was despawned</exception>
+    public static Match Relation(Entity other)
+    {
+        // default(Entity) stands for "no target", which is Plain.
+        if (!other.Alive && other != default) ThrowDead(other);
+        return new(other.Key);
+    }
+
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowDead(Entity entity) =>
+        throw new ObjectDisposedException(null, $"Cannot match relations to {entity}: "
+            + (World.TryGet(entity.WorldTag, out var world) ? world!.DescribeDead(entity) : "its World was disposed."));
 
     /// <summary>
     /// <para>
@@ -109,9 +125,12 @@ public readonly record struct Match
     /// <summary>
     /// <para>Implicitly convert an <see cref="Entity"/> to a <see cref="Match"/> for use in filter expressions.</para>
     /// </summary>
-    /// <param name="value"></param>
-    /// <returns></returns>
-    public static implicit operator Match(Entity value) => new(value.Key);
+    /// <remarks>
+    /// <c>default(Entity)</c> converts to <see cref="Plain"/>. A despawned Entity does not convert: the expression
+    /// has no generation, so it would match relations to whichever Entity reuses the index.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">if the Entity was despawned</exception>
+    public static implicit operator Match(Entity value) => Relation(value);
 
     //TODO Maybe not even needed...
     internal bool IsWildcard => Value.IsWildcard;

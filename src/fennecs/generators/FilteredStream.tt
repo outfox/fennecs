@@ -66,8 +66,6 @@ namespace fennecs
 
         private World World => Query.World;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
-
         private bool HasPredicates => <#= string.Join(" || ", Enumerable.Range(0, n).Select(i => $"_filter{i} is not null")) #>;
 
         /// <summary>
@@ -332,319 +330,7 @@ namespace fennecs
         }
         #endregion
 
-        #region Job
-        /// <summary>
-        /// Executes the action in parallel on the thread pool for each entity passing all filters.
-        /// </summary>
-        /// <remarks>
-        /// Not supported on wildcard Stream Types. The action must be thread-safe.
-        /// </remarks>
-        /// <exception cref="AggregateException">if any worker threw; raised after all workers have finished</exception>
-        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
-        public void Job(ComponentAction<<#= types #>> action)
-        {
-            AssertNoWildcards();
-            using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
-
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<DualWork<<#= types #>>>.Rent();
-            FilterDelegate<<#= types #>> pass = Pass;
-
-            foreach (var table in Archetypes)
-            {
-                if (!Includes(table)) continue;
-                using var join = table.CrossJoin<<#= types #>>(Stream.StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
-                {
-                    for (var chunk = 0; chunk < partitions; chunk++)
-                    {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var <#= selectVars #> = join.Select;
-                        var job = JobPool<DualWork<<#= types #>>>.Rent();
-<# for (var i = 0; i < n; i++) { #>
-                        job.Memory<#= i + 1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                    }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
-
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-<# for (var i = 0; i < n; i++) { #>                job.Memory<#= i + 1 #> = default;
-<# } #>                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<<#= types #>>>.Return(jobs);
-            Workloads.Rethrow(faults);
-        }
-
-        /// <inheritdoc cref="Job(ComponentAction{<#= types #>})"/>
-        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
-        public void Job<U>(U uniform, UniformComponentAction<U, <#= types #>> action)
-        {
-            AssertNoWildcards();
-            using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
-
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformDualWork<U, <#= types #>>>.Rent();
-            FilterDelegate<<#= types #>> pass = Pass;
-
-            foreach (var table in Archetypes)
-            {
-                if (!Includes(table)) continue;
-                using var join = table.CrossJoin<<#= types #>>(Stream.StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
-                {
-                    for (var chunk = 0; chunk < partitions; chunk++)
-                    {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var <#= selectVars #> = join.Select;
-                        var job = JobPool<UniformDualWork<U, <#= types #>>>.Rent();
-<# for (var i = 0; i < n; i++) { #>
-                        job.Memory<#= i + 1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.Uniform = uniform;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                    }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
-
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-<# for (var i = 0; i < n; i++) { #>                job.Memory<#= i + 1 #> = default;
-<# } #>                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, <#= types #>>>.Return(jobs);
-            Workloads.Rethrow(faults);
-        }
-        #endregion
-
-        #region Job (included, excluded)
-        /// <summary>
-        /// Executes <paramref name="included"/> in parallel on the thread pool for each entity
-        /// passing all filters, and <paramref name="excluded"/> for each other entity matched
-        /// by the underlying Query.
-        /// </summary>
-        /// <remarks>
-        /// Together, both delegates visit every entity of the Query exactly once.
-        /// Not supported on wildcard Stream Types. The actions must be thread-safe.
-        /// </remarks>
-        /// <exception cref="AggregateException">if any worker threw; raised after all workers have finished</exception>
-        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
-        public void Job(ComponentAction<<#= types #>> included, ComponentAction<<#= types #>> excluded)
-        {
-            AssertNoWildcards();
-            using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
-
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<DualWork<<#= types #>>>.Rent();
-            using var plainJobs = PooledList<Work<<#= types #>>>.Rent();
-            FilterDelegate<<#= types #>> pass = Pass;
-
-            foreach (var table in Archetypes)
-            {
-                var covered = Includes(table);
-                using var join = table.CrossJoin<<#= types #>>(Stream.StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
-                {
-                    for (var chunk = 0; chunk < partitions; chunk++)
-                    {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var <#= selectVars #> = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<DualWork<<#= types #>>>.Rent();
-<# for (var i = 0; i < n; i++) { #>
-                            job.Memory<#= i + 1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<Work<<#= types #>>>.Rent();
-<# for (var i = 0; i < n; i++) { #>
-                            job.Memory<#= i + 1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                            job.Action = excluded;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                    }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
-
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-<# for (var i = 0; i < n; i++) { #>                job.Memory<#= i + 1 #> = default;
-<# } #>                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
-            }
-            foreach (var job in plainJobs)
-            {
-<# for (var i = 0; i < n; i++) { #>                job.Memory<#= i + 1 #> = default;
-<# } #>                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<<#= types #>>>.Return(dualJobs);
-            JobPool<Work<<#= types #>>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
-        }
-
-        /// <inheritdoc cref="Job(ComponentAction{<#= types #>}, ComponentAction{<#= types #>})"/>
-        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
-        public void Job<U>(U uniform, UniformComponentAction<U, <#= types #>> included, UniformComponentAction<U, <#= types #>> excluded)
-        {
-            AssertNoWildcards();
-            using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
-
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<UniformDualWork<U, <#= types #>>>.Rent();
-            using var plainJobs = PooledList<UniformWork<U, <#= types #>>>.Rent();
-            FilterDelegate<<#= types #>> pass = Pass;
-
-            foreach (var table in Archetypes)
-            {
-                var covered = Includes(table);
-                using var join = table.CrossJoin<<#= types #>>(Stream.StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
-                {
-                    for (var chunk = 0; chunk < partitions; chunk++)
-                    {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var <#= selectVars #> = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<UniformDualWork<U, <#= types #>>>.Rent();
-<# for (var i = 0; i < n; i++) { #>
-                            job.Memory<#= i + 1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<UniformWork<U, <#= types #>>>.Rent();
-<# for (var i = 0; i < n; i++) { #>
-                            job.Memory<#= i + 1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                            job.Action = excluded;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                    }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
-
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-<# for (var i = 0; i < n; i++) { #>                job.Memory<#= i + 1 #> = default;
-<# } #>                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            foreach (var job in plainJobs)
-            {
-<# for (var i = 0; i < n; i++) { #>                job.Memory<#= i + 1 #> = default;
-<# } #>                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, <#= types #>>>.Return(dualJobs);
-            JobPool<UniformWork<U, <#= types #>>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
-        }
-        #endregion
-
+<#@ include file="JobRunners.ttinclude" #>
         #region IEnumerable
         /// <inheritdoc />
         public IEnumerator<(Entity, <#= types #>)> GetEnumerator()
@@ -676,21 +362,29 @@ namespace fennecs
         /// </summary>
         /// <remarks>
         /// With per-entity predicates set, this is not supported on wildcard Stream Types.
+        /// If the World is locked, the Entities despawn once the last lock is released.
         /// </remarks>
         public void Despawn()
         {
             if (!HasPredicates)
             {
-                // Loop because Truncate side effects (e.g. relation cleanup) can migrate
-                // entities into matched archetypes.
-                while (IncludedCount > 0)
+                if (World.Mode != World.WorldMode.Immediate)
                 {
-                    using var worldLock = World.Lock();
                     foreach (var table in Archetypes)
                     {
-                        if (Includes(table)) table.Truncate(0);
+                        if (!Includes(table)) continue;
+                        foreach (var entity in table) World.Despawn(entity);
                     }
+                    return;
                 }
+
+                // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+                var indices = new List<EntityIndex>();
+                foreach (var table in Archetypes)
+                {
+                    if (Includes(table)) table.Take(0, indices);
+                }
+                World.Recycle(Query.Aspect, indices);
                 return;
             }
 

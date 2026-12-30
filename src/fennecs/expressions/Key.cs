@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace fennecs;
 
@@ -98,7 +99,7 @@ internal readonly record struct Key : IComparable<Key>
     /// <summary>The sub and value fields; zero ⇔ this Key is a Wildcard (or Plain).</summary>
     internal ulong Payload => Value & PayloadMask;
 
-    /// <summary>Entity index (Entity keys) or object hash code (Object keys).</summary>
+    /// <summary>Entity index (Entity keys) or object number (Object keys).</summary>
     internal uint Index => (uint)Value;
 
     /// <summary>World tag of an Entity key.</summary>
@@ -125,12 +126,28 @@ internal readonly record struct Key : IComparable<Key>
     /// Create a Key for a tracked object, backed by the Object Link type <typeparamref name="T"/>.
     /// </summary>
     /// <remarks>
-    /// The Key consists of the linked type and the object's <see cref="object.GetHashCode"/>.
+    /// The Key consists of the linked type and a process-wide number for the object's identity.
     /// </remarks>
     internal static Key Of<T>(T item) where T : class =>
         new(((ulong)SecondaryKind.Object << KindShift)
             | ((ulong)(ushort)LanguageType<T>.Id << SubShift)
-            | (uint)(item?.GetHashCode() ?? 0));
+            | LinkId(item));
+
+
+    // Hash codes collide, and change when an object with value equality is mutated. So each linked object gets
+    // its own number instead. The table is weak: it does not keep the objects alive.
+    private static readonly ConditionalWeakTable<object, StrongBox<uint>> LinkIds = new();
+    private static uint _lastLinkId;
+
+    private static uint LinkId(object? item)
+    {
+        if (item is null) return 0;
+
+        // Equal strings are the same link, whether the runtime has interned them or not.
+        if (item is string text) item = string.Intern(text);
+
+        return LinkIds.GetValue(item, static _ => new(Interlocked.Increment(ref _lastLinkId))).Value;
+    }
 
 
     #region Wildcards

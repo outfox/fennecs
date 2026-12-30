@@ -88,13 +88,9 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
 
 
     private void Match<T>(TypeExpression expression, PooledList<Storage<T>> result)
-    //, ImmutableSortedSet<TypeExpression>? subset = default!, IImmutableSet<TypeExpression>? exclude = default!)
     {
         foreach (var (type, index) in _storageIndices)
         {
-            //if (subset != null && !subset.Contains(type)) continue;
-            //if (exclude != null && exclude.Contains(type)) continue;
-
             if (expression.Matches(type))
             {
                 result.Add((Storage<T>)Storages[index]);
@@ -159,26 +155,33 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
     /// <summary>
     ///  Remove Entities from the Archetype that exceed a given count.
     /// </summary>
-    /// <param name="maxEntityCount"></param>
+    /// <param name="maxEntityCount">number of Entities to preserve</param>
+    /// <exception cref="InvalidOperationException">if the World is locked</exception>
     public void Truncate(int maxEntityCount)
+    {
+        if (World.Mode != World.WorldMode.Immediate)
+            throw new InvalidOperationException("Archetype.Truncate can only be used in Immediate mode.");
+
+        var doomed = new List<EntityIndex>();
+        Take(maxEntityCount, doomed);
+        World.Recycle(Aspect, doomed);
+    }
+
+
+    /// <summary>
+    /// Removes the rows that exceed a given count, and hands their Entities to the caller.
+    /// </summary>
+    /// <remarks>
+    /// Pass the Entities to <see cref="fennecs.World.Recycle"/> once ALL affected Archetypes have given up
+    /// their rows: relation cleanup can migrate surviving Entities into any of them.
+    /// </remarks>
+    internal void Take(int maxEntityCount, List<EntityIndex> doomed)
     {
         var excess = Math.Clamp(Count - maxEntityCount, 0, Count);
         if (excess <= 0) return;
 
-        var toDelete = ((ReadOnlySpan<EntityIndex>)EntityStorage.Span).Slice(Count - excess, excess);
-
-        foreach (var storage in Storages)
-        {
-            // HACK...
-            if (storage == EntityStorage) continue;
-
-            //Must call before World removes Dependencies (can have dependencies in same archetype!)
-            //TODO: Urgently needs unit test to rule out dangerous conflicts!
-            storage.Delete(Count - excess, excess);
-        }
-
-        World.Recycle(this, toDelete);
-        EntityStorage.Delete(Count - excess, excess);
+        doomed.AddRange(EntityStorage.Span[^excess..]);
+        Delete(Count - excess, excess);
     }
 
     /// <summary>
@@ -264,7 +267,12 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
     /// discarding any Components not present in the destination.
     /// </summary>
     /// <param name="destination">the Archetype to move the Entities to</param>
-    internal void Migrate(Archetype destination) => Migrate(destination, PooledList<TypeExpression>.Rent(), PooledList<object>.Rent(), AddConflict.Strict);
+    internal void Migrate(Archetype destination)
+    {
+        using var additions = PooledList<TypeExpression>.Rent();
+        using var backFills = PooledList<object>.Rent();
+        Migrate(destination, additions, backFills, AddConflict.Strict);
+    }
 
 
     /// <summary>
@@ -427,40 +435,6 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
     public Entity this[int index] => World.EntityFor(EntityStorage[index]);
 
 
-    #region Inner Joins
-    /*
-    internal Cross.Join<C0> InnerJoin<C0>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0>(this, streamTypes.AsSpan());
-    }
-
-
-    internal Cross.Join<C0, C1> InnerJoin<C0, C1>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1, C2> InnerJoin<C0, C1, C2>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1, C2>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1, C2, C3> InnerJoin<C0, C1, C2, C3>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1, C2, C3>(this, streamTypes);
-    }
-
-
-    internal Cross.Join<C0, C1, C2, C3, C4> InnerJoin<C0, C1, C2, C3, C4>(ReadOnlySpan<TypeExpression> streamTypes)
-    {
-        return IsEmpty ? default : new Cross.Join<C0, C1, C2, C3, C4>(this, streamTypes);
-    }
-    */
-    #endregion
-
-
     /// <summary>
     /// Removes all Entities and Component data from this Archetype.
     /// Callers must handle the affected Entities' Metas themselves.
@@ -490,21 +464,14 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
     }
 
 
-    internal void Spawn(Span<Entity> destination, IReadOnlyList<TypeExpression> components, IReadOnlyList<object> values)
-    {
-        using var worldLock = World.Lock();
-
-        World.SpawnBare(destination);
-        SpawnWith(destination, components, values);
-    }
-
-
     /// <summary>
     /// Bulk-inserts pre-minted Entities with the given Component values.
     /// (used to spawn the same Entities into several Aspects)
     /// </summary>
     internal void SpawnWith(ReadOnlySpan<Entity> entities, IReadOnlyList<TypeExpression> components, IReadOnlyList<object> values)
     {
+        Invalidate();
+
         var first = Count;
         var count = entities.Length;
 
@@ -517,6 +484,16 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
         foreach (var entity in entities) EntityStorage.Append(new EntityIndex(entity.Index));
         PatchMetas(first, count);
     }
+
+
+    /// <summary>
+    /// Shrinks all storages to fit their contents. (see <see cref="fennecs.World.GC"/>)
+    /// </summary>
+    internal void Compact()
+    {
+        foreach (var storage in Storages) storage.Compact();
+    }
+
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal void Invalidate() => Interlocked.Increment(ref Version);

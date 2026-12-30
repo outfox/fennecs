@@ -29,7 +29,8 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
     public string Name { get; init; }
 
     /// <summary>
-    /// Flags denoting this World's Garbage Collection Strategy.
+    /// Flags denoting this World's Garbage Collection Strategy: what <see cref="GC"/> cleans up,
+    /// and which events invoke it automatically.
     /// </summary>
     public GCAction GCBehaviour { get; init; } = GCAction.DefaultBeta;
     #endregion
@@ -43,14 +44,14 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
         /// <summary>
         /// Default GC Strategy for the beta phase.
         /// </summary>
-        DefaultBeta = ManualOnly | CompactStagnantArchetypes | DisposeEmptyRelationArchetypes,
+        DefaultBeta = ManualOnly | CompactStagnantArchetypes | DisposeEmptyRelationArchetypes | DisposeEmptyArchetypes,
 
         /// <summary>
         /// Do nothing.
         /// </summary>
         Nothing = 0,
         /// <summary>
-        /// Compact Archetypes when invoked.
+        /// Shrink the storage of Archetypes to fit their contents when invoked.
         /// </summary>
         CompactStagnantArchetypes = 1,
         /// <summary>
@@ -62,7 +63,7 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
         /// </summary>
         DisposeEmptyArchetypes = 4,
         /// <summary>
-        /// Compact the Meta Table
+        /// Compact the Meta Table when invoked.
         /// </summary>
         CompactMeta = 8,
 
@@ -71,15 +72,15 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
         /// </summary>
         ManualOnly = 0,
         /// <summary>
-        /// Invoke GC on World.Catchup.
+        /// Invoke GC each time the World has caught up with deferred operations.
         /// </summary>
         InvokeOnWorldCatchup = 128,
         /// <summary>
-        /// Invoke GC on every Single Entity Despawn. 
+        /// Invoke GC on every single Entity Despawn. (Despawns deferred by a lock count towards <see cref="InvokeOnWorldCatchup"/>)
         /// </summary>
         InvokeOnSingleDespawn = 256,
         /// <summary>
-        /// Invoke GC on Entity Bulk Despawn (includes <c>Truncate</c>, <c>Clear</c>)
+        /// Invoke GC on Entity Bulk Despawn (<c>Despawn</c> and <c>Truncate</c> on Queries and Streams)
         /// </summary>
         InvokeOnBulkDespawn = 512,
     }
@@ -106,8 +107,12 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
     /// Spawns an Entity in this World. A reused index carries a new generation
     /// so that handles to the previous Entity stay invalid.
     /// </summary>
+    /// <remarks>
+    /// Safe to call while the World is locked, including from <c>Job</c> workers. The handle is alive immediately.
+    /// Queries match the Entity once the last lock is released.
+    /// </remarks>
     /// <returns>The new Entity handle.</returns>
-    public Entity Spawn() => NewEntity(); //TODO: Check if semantically legal to spawn in Deferred mode.
+    public Entity Spawn() => NewEntity();
 
 
     /// <summary>
@@ -145,24 +150,45 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
     /// Spawns one pre-configured Entity per element of <paramref name="destination"/>,
     /// writing the minted handles into the span.
     /// </summary>
-    /// <inheritdoc cref="Spawn(int, IReadOnlyList{TypeExpression}, IReadOnlyList{object})"/>
-    internal void Spawn(Span<Entity> destination, IReadOnlyList<TypeExpression> components, IReadOnlyList<object> values)
+    /// <param name="destination">receives the minted handles</param>
+    /// <param name="components">TypeExpressions of the Components to spawn with</param>
+    /// <param name="values">boxed values of these Components, shared by the whole wave</param>
+    /// <param name="fill">writes per-Entity values once the wave is in its Archetypes. Only needed if the World is locked,
+    /// otherwise the wave is ready when this method returns.</param>
+    internal void Spawn(Span<Entity> destination, IReadOnlyList<TypeExpression> components, IReadOnlyList<object> values, Action<Entity[]>? fill = null)
     {
         // Covers the EntityTemplate path, which bypasses AddComponent.
         foreach (var component in components) AssertSameWorld(component);
 
         if (destination.IsEmpty) return;
 
-        if (_aspects.Count == 1)
+        if (Mode == WorldMode.Deferred)
         {
-            var signature = new Signature(components.ToImmutableSortedSet()).Add(Comp<EntityIndex>.Plain.Expression);
-            var archetype = Main.GetArchetype(signature);
-            archetype.Spawn(destination, components, values);
+            lock (_entityPool) _entityPool.Spawn(destination);
+
+            // The Template may change or be disposed before the World catches up, so this needs copies.
+            var wave = new DeferredWave(destination.ToArray(), [.. components], [.. values], fill);
+            _deferredOperations.Enqueue(new DeferredOperation { Opcode = Opcode.Spawn, Data = wave });
             return;
         }
 
-        using var worldLock = Lock();
-        SpawnBare(destination);
+        foreach (var component in components) AssertTargetExists(component);
+
+        _entityPool.Spawn(destination);
+        Settle(destination, components, values);
+    }
+
+
+    /// <summary>
+    /// Places minted Entities into their final Archetypes. They occupy contiguous rows in each of them.
+    /// </summary>
+    private void Settle(ReadOnlySpan<Entity> wave, IReadOnlyList<TypeExpression> components, IReadOnlyList<object> values)
+    {
+        if (_aspects.Count == 1)
+        {
+            Settle(Main, wave, components, values);
+            return;
+        }
 
         // Group the configured components by their owning Aspect.
         var groups = new Dictionary<Aspect, (List<TypeExpression> components, List<object> values)>();
@@ -183,13 +209,18 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
 
         foreach (var aspect in _aspects)
         {
-            if (!groups.TryGetValue(aspect, out var group)) continue;
-
-            var signature = new Signature(group.components.ToImmutableSortedSet()).Add(Comp<EntityIndex>.Plain.Expression);
-            aspect.EnsureCapacity(_entityPool.Created + 1);
-            aspect.GetArchetype(signature).SpawnWith(destination, group.components, group.values);
+            if (groups.TryGetValue(aspect, out var group)) Settle(aspect, wave, group.components, group.values);
         }
     }
+
+
+    private void Settle(Aspect aspect, ReadOnlySpan<Entity> wave, IReadOnlyList<TypeExpression> components, IReadOnlyList<object> values)
+    {
+        var signature = new Signature(components.ToImmutableSortedSet()).Add(Comp<EntityIndex>.Plain.Expression);
+        aspect.EnsureCapacity(_entityPool.Created + 1);
+        aspect.GetArchetype(signature).SpawnWith(wave, components, values);
+    }
+
 
     /// <summary>
     /// Despawn (destroy) an Entity from this World.
@@ -250,41 +281,32 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
 
 
     /// <summary>
-    /// Bulk Despawn Entities from a World.
-    /// </summary>
-    /// <param name="toDelete">the Entities to despawn (remove)</param>
-    internal void Despawn(ReadOnlySpan<Entity> toDelete)
-    {
-        //Deleting backwards is usually faster when deleting one-by one (saves a memcpy for each)
-        for (var i = toDelete.Length - 1; i >= 0; i--)
-        {
-            DespawnImpl(toDelete[i]);
-        }
-    }
-
-    /// <summary>
     /// Bulk Recycle Entities from a World.
     /// </summary>
     /// <remarks>
-    /// MUST BE REMOVED FROM THE SOURCE ARCHETYPE'S STORAGE! (used by Archetype.Truncate)
+    /// The Entities' rows must be gone from ALL Archetypes of the source Aspect that the caller wants to
+    /// remove Entities from. (see <see cref="Archetype.Take"/>)
     /// Other Aspects still evict the Entities' rows normally.
     /// </remarks>
-    /// <param name="source">the Archetype the Entities were truncated from</param>
+    /// <param name="source">the Aspect that the Entities' rows were removed from</param>
     /// <param name="indices">the entities to despawn (remove)</param>
-    internal void Recycle(Archetype source, ReadOnlySpan<EntityIndex> indices)
+    internal void Recycle(Aspect source, List<EntityIndex> indices)
     {
         foreach (var index in indices)
         {
             var entity = EntityFor(index);
             foreach (var aspect in _aspects)
             {
-                // The source Archetype already removed its own rows.
-                if (aspect == source.Aspect) aspect.Forget(entity);
+                // The source Aspect already removed its own rows.
+                if (aspect == source) aspect.Forget(entity);
                 else aspect.Despawn(entity);
             }
             _entityPool.Recycle(entity);
         }
+
+        CollectGarbage(GCAction.InvokeOnBulkDespawn);
     }
+
     #endregion
 
 
@@ -309,13 +331,22 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
 
 
     /// <summary>
-    ///  Runs the World's Garbage Collection (placeholder for future GC - currently removes all empty Archetypes).
+    /// Runs the World's Garbage Collection, cleaning up what <see cref="GCBehaviour"/> specifies.
     /// </summary>
+    /// <exception cref="InvalidOperationException">if the World is locked</exception>
     public void GC()
     {
         if (Mode != WorldMode.Immediate) throw new InvalidOperationException("Cannot run GC while in Deferred mode.");
 
-        foreach (var aspect in _aspects) aspect.GC();
+        foreach (var aspect in _aspects) aspect.GC(GCBehaviour);
+    }
+
+
+    // Automatic GC, if configured for the event.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void CollectGarbage(GCAction trigger)
+    {
+        if ((GCBehaviour & trigger) != 0 && Mode == WorldMode.Immediate) GC();
     }
 
 

@@ -120,8 +120,9 @@ per archetype). Use for vectorization (AVX/SSE via `Span`), interop, or bulk
 `memcpy`-style work. Storage order is stable within a call but changes across
 structural changes — never cache the memory.
 
-`stream.Blit(value, match = default)` broadcast-writes one value to the
-component on all matched entities (no wildcards).
+`stream.Blit(value)` broadcast-writes one value to the
+components that the stream iterates, including relations and wildcard matches.
+Pass a `Match` as well to write to other components of the same type.
 
 **Fox typing** (`Fox<T>`, `Fox128<T>`, `Fox256<T>`): interfaces for wrapper
 components exposing `.Value` — give semantically different data distinct

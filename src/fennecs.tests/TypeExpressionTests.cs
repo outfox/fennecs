@@ -4,14 +4,14 @@ namespace fennecs.tests;
 
 public class TypeExpressionTests
 {
-    private static readonly Entity Target = TestEntity.Create(123);
+    private static readonly Match Target = TestEntity.MatchFor(123);
 
     [Fact]
     public void ToString_Includes_The_Target_Only_When_Present()
     {
         Assert.Equal("<System.Int32>", TypeExpression.Of<int>(Match.Plain).ToString());
         Assert.EndsWith(" >> wildcard[Family]", TypeExpression.Of<int>(Match.Family).ToString());
-        Assert.EndsWith($" >> {Target.Key}", TypeExpression.Of<int>(Target).ToString());
+        Assert.EndsWith($" >> {Target}", TypeExpression.Of<int>(Target).ToString());
     }
 
 

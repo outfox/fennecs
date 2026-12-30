@@ -118,6 +118,10 @@ To query for Relations, you must either specify a concrete target Entity or use 
 - ~~`world.Query<Owes>(Match.Object).Compile();`~~
 :::
 
+::: warning :neofox_dizzy: Targets must be alive
+Adding a Relation to a despawned Entity throws an `ObjectDisposedException`, and so does using one as a Match Expression. `Has<Owes>(eve)` is always safe to ask, and `false` if Eve is no more.
+:::
+
 
 ## Multi-Enumeration (Cross Join)
 

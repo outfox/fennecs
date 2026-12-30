@@ -68,7 +68,7 @@ public class WorldTests(ITestOutputHelper output)
     {
         using var world = new World();
         var entities = new Entity[count];
-        world.SpawnBare(entities);
+        using var template = world.Template().Spawn(entities.AsSpan());
         Assert.All(entities, entity => Assert.NotEqual(default, entity));
         Assert.Equal(count, entities.ToImmutableSortedSet().Count);
     }
@@ -569,12 +569,12 @@ public class WorldTests(ITestOutputHelper output)
     [InlineData(1)]
     [InlineData(69)]
     [InlineData(420)]
-    private void Can_Despawn_With_Identity_Span(int entityCount)
+    private void Can_Despawn_Each(int entityCount)
     {
         using var world = new World();
         var entities = new Entity[entityCount];
         for (var i = 0; i < entityCount; i++) entities[i] = world.Spawn();
-        world.Despawn(entities.AsSpan());
+        foreach (var entity in entities) world.Despawn(entity);
         for (var i = 0; i < entityCount; i++) Assert.False(world.IsAlive(entities[i]));
     }
 

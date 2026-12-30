@@ -110,7 +110,7 @@ stream.For((in entity, ref health) =>
 ```
 
 ::: info :neofox_science: Why Deferred?
-Immediate despawns during iteration would invalidate the iterator and cause chaos. **fenn**ecs automatically batches structural changes (spawns, despawns, component adds/removes) until it's safe to apply them.
+Immediate despawns during iteration would invalidate the iterator and cause chaos. **fenn**ecs automatically batches structural changes (spawns, despawns, component adds/removes) until it's safe to apply them. A freshly spawned Entity is `Alive` right away, but Queries only see it (and its components) once the runner completes.
 :::
 
 To manually control this behavior, you can use World locks:

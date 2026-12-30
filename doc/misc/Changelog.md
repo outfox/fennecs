@@ -67,6 +67,19 @@ Here be ~~dragons~~ more foxes. *What did you expect?*
   Unused delegate permutations, including mixed memory delegates, have been removed.
   [Access modes](/docs/Basic/Streams/Stream.For.md#choosing-component-access) ·
   [Extra components](/docs/Basic/Streams/index.md#need-a-sixth-component)
+- **Breaking in 0.8.0**: despawned Entities no longer convert to a `Match`. Relating to one, or querying for it, throws an `ObjectDisposedException`. `Has<R>(entity)` returns `false` for them.
+- **Breaking in 0.8.0**: Object Links go by object identity instead of `GetHashCode()`. Links to different objects can no longer collide. Equal strings are still the same Link, but equal `record class` instances are not anymore. ([documentation](/docs/Intermediate/Keys/Link.md))
+- **Breaking in 0.8.0**: `Batch` is a class. It can be submitted once, and disposing it afterwards is safe.
+- ✨ Spawning is safe while a World is locked, including from `Job` workers. The Entities are alive right away, and join Queries when the lock is released.
+- ✨ `World.GCBehaviour` now has an effect on `World.GC()`, which can also run automatically. By default, `GC()` compacts storage in addition to disposing empty Archetypes.
+- `Stream.Blit` writes to the components the Stream iterates by default (formerly: only to plain ones, so it did nothing on Streams of relations).
+- `FilteredStream.Despawn` is deferred while the World is locked.
+- Filtered `Job`s are several times faster on fragmented Queries, and despawning many relation targets no longer slows down with the number of Archetypes.
+- **Fixed:** bulk `Despawn` and `Truncate` could corrupt Archetypes when the despawned Entities were relation targets.
+- **Fixed:** a failing deferred operation left the World stuck in deferred mode. All other operations now run, and the exceptions surface together.
+- **Fixed:** despawning an Entity with a relation to itself left behind other Entities' relations to it.
+- **Fixed:** `Component.targetEntity` could return a living Entity after the actual target despawned.
+- **Fixed:** removing a missing component from an `EntityTemplate` now says so.
 - Stream runners return their own Stream, allowing chaining operations.
 - Chunked Component Storage (global, or maybe each World may have its own chunk size)
 - `Match.Object` becomes internal / deprecated, use `Link.Any` instead.

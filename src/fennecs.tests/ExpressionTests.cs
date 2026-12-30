@@ -151,13 +151,4 @@ public static class ExpressionTests
         Assert.Equal(comp, test);
         Assert.Equal(test, comp);
     }
-
-    [Fact]
-    public static void Relate_Entity_Operator()
-    {
-        using var world = new World();
-        var entity = world.Spawn();
-        var to = Relate.To(entity);
-        Assert.Equal(to, entity);
-    }
 }

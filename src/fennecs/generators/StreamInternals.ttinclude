@@ -79,13 +79,17 @@
         var callback = prefix + "ComponentAction<" + workTypes + ">";
         var args = (uniform ? "Uniform, " : "") + FormatList(n, "ref s{0}[i]");
         var test = FormatList(n, "in s{0}[i]");
-        var spans = string.Join(", ", indices.Select(i => $"Memory{i+1}.Span"));
+        var covered = dual ? ", bool covered" : "";
+        var segmentType = n == 1 && !dual ? "Memory<C0>" : "(" + FormatList(n, "Memory<C{0}>") + (dual ? ", bool" : "") + ")";
+        var segment = GenList("memory", n) + (dual ? ", covered" : "");
+        var segmentTuple = n == 1 && !dual ? segment : "(" + segment + ")";
 #>
     internal sealed class <#= prefix #><#= dual ? "Dual" : "" #>Work<<#= workTypes #>> : Workload
     {
-<# foreach (var i in indices) { #>
-        public Memory<C<#= i #>> Memory<#= i+1 #>;
-<# } #>
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private <#= segmentType #> _segment;
+        private PooledList<<#= segmentType #>>? _segments;
+
 <# if (uniform) { #>
         public U Uniform = default!;
 <# } #>
@@ -93,44 +97,36 @@
         public FilterDelegate<<#= types #>> Pass = null!;
         public <#= callback #> Included = null!;
         public <#= callback #>? Excluded;
-
-        protected override void Run()
-        {
-<# foreach (var i in indices) { #>
-            var s<#= i #> = Memory<#= i+1 #>.Span;
-<# } #>
-            var excluded = Excluded;
-            if (excluded is null)
-            {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(<#= test #>)) Included(<#= args #>);
-                return;
-            }
-
-            for (var i = 0; i < s0.Length; i++)
-            {
-                if (Pass(<#= test #>)) Included(<#= args #>);
-                else excluded(<#= args #>);
-            }
-        }
 <# } else { #>
-        public PooledList<<#= segmentType #>>? Segments;
         public <#= callback #> Action = null!;
+<# } #>
+
+        public void Assign(<#= FormatList(n, "Memory<C{0}> memory{0}") #><#= covered #>) => _segment = <#= segmentTuple #>;
+
+        public void Append(<#= FormatList(n, "Memory<C{0}> memory{0}") #><#= covered #>)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<<#= segmentType #>>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add(<#= segmentTuple #>);
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(<#= spans #>);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var <#= TupleOf(GenList("memory", n)) #> in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(<#= GenList("memory", n, ", ", ".Span") #>);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -140,12 +136,66 @@
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(<#= FormatList(n, "Span<C{0}> s{0}") #>)
+        private void RunSegment(<#= segmentType #> segment)
         {
+<# if (n == 1 && !dual) { #>
+            var s0 = segment.Span;
+<# } else { #>
+            var <#= segmentTuple #> = segment;
+<# foreach (var i in indices) { #>
+            var s<#= i #> = memory<#= i #>.Span;
+<# } #>
+<# } #>
+<# if (dual) { #>
+            if (!covered) RunExcluded(<#= GenList("s", n) #>);
+            else if (Excluded is null) RunIncluded(<#= GenList("s", n) #>);
+            else RunBoth(<#= GenList("s", n) #>, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(<#= FormatList(n, "Span<C{0}> s{0}") #>)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(<#= args #>);
+        }
+
+        private void RunIncluded(<#= FormatList(n, "Span<C{0}> s{0}") #>)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(<#= test #>)) Included(<#= args #>);
+        }
+
+        private void RunBoth(<#= FormatList(n, "Span<C{0}> s{0}") #>, <#= callback #> excluded)
+        {
+            for (var i = 0; i < s0.Length; i++)
+            {
+                if (Pass(<#= test #>)) Included(<#= args #>);
+                else excluded(<#= args #>);
+            }
+        }
+<# } else { #>
             for (var i = 0; i < s0.Length; i++)
                 Action(<#= args #>);
         }
 <# } #>
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+<# if (uniform) { #>
+            Uniform = default!;
+<# } #>
+<# if (dual) { #>
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
+<# } else { #>
+            Action = null!;
+<# } #>
+        }
     }
 
 <# } #>

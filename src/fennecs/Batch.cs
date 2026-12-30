@@ -6,7 +6,7 @@ namespace fennecs;
 /// <summary>
 /// Wraps a set of operations to be executed atomically on a set of Archetypes (usually those matching a Query).
 /// </summary>
-public readonly struct Batch : IDisposable, IAddRemove<Batch>
+public sealed class Batch : IDisposable, IAddRemove<Batch>
 {
     internal readonly Aspect Aspect;
     private World World => Aspect.World;
@@ -22,17 +22,23 @@ public readonly struct Batch : IDisposable, IAddRemove<Batch>
     // ReSharper disable once MemberCanBePrivate.Global
     internal readonly RemoveConflict RemoveMode;
 
+    // Submitted or disposed. The pooled resources belong to the World, or to someone else already.
+    private bool _closed;
+
 
     /// <summary>
-    /// Submit this Batch to its World, which will take ownership of the IDisposable.
-    /// The world wil defer the operation if it is not in immediate mode and dispose afterwards.
+    /// Submit this Batch to its World, which takes ownership of it and frees its resources.
+    /// The World will defer the operation if it is not in immediate mode.
     /// </summary>
+    /// <remarks>
+    /// A Batch can be submitted once, and not changed afterwards. Disposing it remains safe.
+    /// </remarks>
+    /// <exception cref="ObjectDisposedException">if the Batch was already submitted or disposed</exception>
     public void Submit()
     {
-        if (World.Submit(this))
-        {
-            Dispose();
-        }
+        AssertOpen();
+        _closed = true;
+        World.Submit(this);
     }
 
 
@@ -49,8 +55,12 @@ public readonly struct Batch : IDisposable, IAddRemove<Batch>
 
     #region Internals
 
+    private void AssertOpen() => ObjectDisposedException.ThrowIf(_closed, this);
+
     private Batch AddComponent<T>(T data, Match match)
     {
+        AssertOpen();
+
         var typeExpression = TypeExpression.Of<T>(match);
 
         AssertSameAspect(typeExpression);
@@ -74,6 +84,8 @@ public readonly struct Batch : IDisposable, IAddRemove<Batch>
 
     private Batch RemoveComponent<T>(Match match = default)
     {
+        AssertOpen();
+
         var typeExpression = TypeExpression.Of<T>(match);
 
         AssertSameAspect(typeExpression);
@@ -156,10 +168,21 @@ public readonly struct Batch : IDisposable, IAddRemove<Batch>
 
 
     /// <summary>
-    /// Disposes the Batch Operation, freeing internals resources.
-    /// Automatically called by Submit().
+    /// Discards the Batch if it was not submitted, freeing internal resources.
+    /// Has no effect after <see cref="Submit"/>, or when called repeatedly.
     /// </summary>
     public void Dispose()
+    {
+        if (_closed) return;
+        _closed = true;
+        Release();
+    }
+
+
+    /// <summary>
+    /// Returns the pooled resources. Must happen exactly once: another Batch may own them right after.
+    /// </summary>
+    internal void Release()
     {
         Archetypes.Dispose();
         Additions.Dispose();

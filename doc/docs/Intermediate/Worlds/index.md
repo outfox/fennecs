@@ -37,9 +37,9 @@ var world = new fennecs.World(initialCapacity: 1_000_000);
 var world = new fennecs.World(initialCapacity: 0)
 {
     Name = "very smol foxes world",
-    GCBehaviour = GCStrategy.InvokeOnWorldCatchup 
-        | GCStrategy.CompactStagnantArchetypes 
-        | GCStrategy.DisposeEmptyRelationArchetypes,
+    GCBehaviour = World.GCAction.InvokeOnWorldCatchup 
+        | World.GCAction.CompactStagnantArchetypes 
+        | World.GCAction.DisposeEmptyRelationArchetypes,
 }
 ```
 
@@ -196,7 +196,7 @@ The pool keeps a Generation number per index (baked into each 64-bit Entity you 
 
 #### Keyed Components don't care.
 
-Keys are just snapshots of momentary Hash values. This means if something has the same Hash and Type in multiple worlds, they will be considered the same key. 
+A Link's Key is the identity of the linked object, so the same object is the same Key in every World. Two different objects never share a Key, even if they compare as equal. (strings are the exception: equal text is the same Key)
 
 - Keys can trivially move between worlds if needed, they are just values; no cleanup is needed.
 

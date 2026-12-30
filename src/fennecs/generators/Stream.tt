@@ -26,13 +26,6 @@ namespace fennecs
     for (var n = 1; n <= maxArity; n++)
     {
         var types = GenTypeList(n);
-        var segmentType = n == 1 ? "Memory<C0>" : $"({FormatList(n, "Memory<C{0}>")})";
-        var segmentValue = n == 1
-            ? "s0.AsMemory(start, length)"
-            : $"({GenList("s", n, ", ", ".AsMemory(start, length)")})";
-        var initialSegmentValue = n == 1
-            ? "job.Memory1"
-            : $"({string.Join(", ", Enumerable.Range(1, n).Select(i => $"job.Memory{i}"))})";
 #>
     /// <summary>
     /// Auto-generated Stream with arity <#= n #>.
@@ -66,7 +59,6 @@ namespace fennecs
         /// </summary>
         public int Count => Query.Count;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
         #endregion
 
         #region Constructor
@@ -201,182 +193,7 @@ namespace fennecs
 
 <# var filtered = false; #>
 <#@ include file="OrderedRunners.ttinclude" #>
-        #region Job
-        /// <inheritdoc cref="Stream{C0}.Job(ComponentAction{C0})"/>
-        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
-        public void Job(ComponentAction<<#= types #>> action)
-        {
-            AssertNotFamily();
-            AssertNoWildcards(StreamTypes);
-            using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
-
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<Work<<#= types #>>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
-            foreach (var table in Archetypes)
-            {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
-            }
-            var batchSegments = expectedSegments > workerLimit;
-
-            foreach (var table in Archetypes)
-            {
-                using var join = table.CrossJoin<<#= types #>>(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
-                {
-                    for (var chunk = 0; chunk < partitions; chunk++)
-                    {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var <#= (n > 1 ? "(" : "") + GenList("s",n) + (n > 1 ? ")" : "")  #> = join.Select;
-                        Work<<#= types #>> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<Work<<#= types #>>>.Rent();
-<# for (var i=0;i<n;i++){ #>                            job.Memory<#= i+1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                            job.Action = action;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<<#= segmentType #>>.Rent();
-                                job.Segments.Add(<#= initialSegmentValue #>);
-                            }
-                            job.Segments.Add(<#= segmentValue #>);
-                        }
-                        segment++;
-                    }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
-
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-<# for (var i=0;i<n;i++){ #>                job.Memory<#= i+1 #> = default;
-<# } #>                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<Work<<#= types #>>>.Return(jobs);
-            Workloads.Rethrow(faults);
-        }
-
-        /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
-        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
-        public void Job<U>(U uniform, UniformComponentAction<U, <#= types #>> action)
-        {
-            AssertNotFamily();
-            AssertNoWildcards(StreamTypes);
-            using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
-
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformWork<U, <#= types #>>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
-            foreach (var table in Archetypes)
-            {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
-            }
-            var batchSegments = expectedSegments > workerLimit;
-
-            foreach (var table in Archetypes)
-            {
-                using var join = table.CrossJoin<<#= types #>>(StreamTypes.AsSpan());
-                if (join.Empty) continue;
-                var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
-                {
-                    for (var chunk = 0; chunk < partitions; chunk++)
-                    {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var <#= (n > 1 ? "(" : "") + GenList("s",n) + (n > 1 ? ")" : "")  #> = join.Select;
-                        UniformWork<U, <#= types #>> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<UniformWork<U, <#= types #>>>.Rent();
-<# for (var i=0;i<n;i++){ #>                            job.Memory<#= i+1 #> = s<#= i #>.AsMemory(start, length);
-<# } #>
-                            job.Action = action;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<<#= segmentType #>>.Rent();
-                                job.Segments.Add(<#= initialSegmentValue #>);
-                            }
-                            job.Segments.Add(<#= segmentValue #>);
-                        }
-                        segment++;
-                    }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
-
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-<# for (var i=0;i<n;i++){ #>                job.Memory<#= i+1 #> = default;
-<# } #>                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformWork<U, <#= types #>>>.Return(jobs);
-            Workloads.Rethrow(faults);
-        }
-        #endregion
-
+<#@ include file="JobRunners.ttinclude" #>
         #region Raw
         /// <inheritdoc cref="Stream{C0}.Raw"/>
         public void Raw(MemoryAction<<#= types #>> action)
@@ -470,14 +287,16 @@ namespace fennecs
         #region Blitters
 <# for (var i=0; i<n; i++){ #>
         /// <summary>
-        /// Blit (write) a component value of type <c>C<#= i #>></c>
+        /// Blit (write) a component value of type <c>C<#= i #></c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C<#= i #> value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C<#= i #></c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C<#= i #> value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C<#= i #>>(match);
+            var typeExpression = match is null ? StreamTypes[<#= i #>] : TypeExpression.Of<C<#= i #>>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }

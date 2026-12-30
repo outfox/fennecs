@@ -49,7 +49,6 @@ namespace fennecs
         /// </summary>
         public int Count => Query.Count;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
         #endregion
 
         #region Constructor
@@ -378,82 +377,39 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<Work<C0>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<Work<C0>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var s0 = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var s0 = join.Select;
-                        Work<C0> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<Work<C0>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Action = action;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<Memory<C0>>.Rent();
-                                job.Segments.Add(job.Memory1);
-                            }
-                            job.Segments.Add(s0.AsMemory(start, length));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Action = null!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length));
+                    job.Action = action;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<Work<C0>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
@@ -463,85 +419,42 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformWork<U, C0>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<UniformWork<U, C0>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var s0 = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var s0 = join.Select;
-                        UniformWork<U, C0> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<UniformWork<U, C0>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Action = action;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<Memory<C0>>.Rent();
-                                job.Segments.Add(job.Memory1);
-                            }
-                            job.Segments.Add(s0.AsMemory(start, length));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length));
+                    job.Action = action;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformWork<U, C0>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Raw
@@ -631,14 +544,16 @@ namespace fennecs
 
         #region Blitters
         /// <summary>
-        /// Blit (write) a component value of type <c>C0></c>
+        /// Blit (write) a component value of type <c>C0</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C0 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C0</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C0 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C0>(match);
+            var typeExpression = match is null ? StreamTypes[0] : TypeExpression.Of<C0>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
@@ -777,24 +692,38 @@ namespace fennecs
 
     internal sealed class Work<C0> : Workload
     {
-        public Memory<C0> Memory1;
-        public PooledList<Memory<C0>>? Segments;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private Memory<C0> _segment;
+        private PooledList<Memory<C0>>? _segments;
+
         public ComponentAction<C0> Action = null!;
+
+        public void Assign(Memory<C0> memory0) => _segment = memory0;
+
+        public void Append(Memory<C0> memory0)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<Memory<C0>>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add(memory0);
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var memory0 in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -804,34 +733,58 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0)
+        private void RunSegment(Memory<C0> segment)
         {
+            var s0 = segment.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(ref s0[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Action = null!;
         }
     }
 
     internal sealed class UniformWork<U, C0> : Workload
     {
-        public Memory<C0> Memory1;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private Memory<C0> _segment;
+        private PooledList<Memory<C0>>? _segments;
+
         public U Uniform = default!;
-        public PooledList<Memory<C0>>? Segments;
         public UniformComponentAction<U, C0> Action = null!;
+
+        public void Assign(Memory<C0> memory0) => _segment = memory0;
+
+        public void Append(Memory<C0> memory0)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<Memory<C0>>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add(memory0);
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var memory0 in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -841,63 +794,199 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0)
+        private void RunSegment(Memory<C0> segment)
         {
+            var s0 = segment.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(Uniform, ref s0[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Action = null!;
         }
     }
 
     internal sealed class DualWork<C0> : Workload
     {
-        public Memory<C0> Memory1;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, bool) _segment;
+        private PooledList<(Memory<C0>, bool)>? _segments;
+
         public FilterDelegate<C0> Pass = null!;
         public ComponentAction<C0> Included = null!;
         public ComponentAction<C0>? Excluded;
 
+        public void Assign(Memory<C0> memory0, bool covered) => _segment = (memory0, covered);
+
+        public void Append(Memory<C0> memory0, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i])) Included(ref s0[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, bool) segment)
+        {
+            var (memory0, covered) = segment;
+            var s0 = memory0.Span;
+            if (!covered) RunExcluded(s0);
+            else if (Excluded is null) RunIncluded(s0);
+            else RunBoth(s0, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(ref s0[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i])) Included(ref s0[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, ComponentAction<C0> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i])) Included(ref s0[i]);
                 else excluded(ref s0[i]);
             }
         }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
+        }
     }
 
     internal sealed class UniformDualWork<U, C0> : Workload
     {
-        public Memory<C0> Memory1;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, bool) _segment;
+        private PooledList<(Memory<C0>, bool)>? _segments;
+
         public U Uniform = default!;
         public FilterDelegate<C0> Pass = null!;
         public UniformComponentAction<U, C0> Included = null!;
         public UniformComponentAction<U, C0>? Excluded;
 
+        public void Assign(Memory<C0> memory0, bool covered) => _segment = (memory0, covered);
+
+        public void Append(Memory<C0> memory0, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i])) Included(Uniform, ref s0[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, bool) segment)
+        {
+            var (memory0, covered) = segment;
+            var s0 = memory0.Span;
+            if (!covered) RunExcluded(s0);
+            else if (Excluded is null) RunIncluded(s0);
+            else RunBoth(s0, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(Uniform, ref s0[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i])) Included(Uniform, ref s0[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, UniformComponentAction<U, C0> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i])) Included(Uniform, ref s0[i]);
                 else excluded(Uniform, ref s0[i]);
             }
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
         }
     }
 
@@ -934,7 +1023,6 @@ namespace fennecs
         /// </summary>
         public int Count => Query.Count;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
         #endregion
 
         #region Constructor
@@ -1588,84 +1676,39 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<Work<C0, C1>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<Work<C0, C1>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1) = join.Select;
-                        Work<C0, C1> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<Work<C0, C1>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Action = action;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Action = null!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length));
+                    job.Action = action;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<Work<C0, C1>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
@@ -1675,87 +1718,42 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformWork<U, C0, C1>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<UniformWork<U, C0, C1>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1) = join.Select;
-                        UniformWork<U, C0, C1> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<UniformWork<U, C0, C1>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Action = action;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length));
+                    job.Action = action;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformWork<U, C0, C1>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Raw
@@ -1848,26 +1846,30 @@ namespace fennecs
 
         #region Blitters
         /// <summary>
-        /// Blit (write) a component value of type <c>C0></c>
+        /// Blit (write) a component value of type <c>C0</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C0 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C0</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C0 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C0>(match);
+            var typeExpression = match is null ? StreamTypes[0] : TypeExpression.Of<C0>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C1></c>
+        /// Blit (write) a component value of type <c>C1</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C1 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C1</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C1 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C1>(match);
+            var typeExpression = match is null ? StreamTypes[1] : TypeExpression.Of<C1>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
@@ -2015,25 +2017,38 @@ namespace fennecs
 
     internal sealed class Work<C0, C1> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public PooledList<(Memory<C0>, Memory<C1>)>? Segments;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>)>? _segments;
+
         public ComponentAction<C0, C1> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1) => _segment = (memory0, memory1);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -2043,35 +2058,60 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1)
+        private void RunSegment((Memory<C0>, Memory<C1>) segment)
         {
+            var (memory0, memory1) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(ref s0[i], ref s1[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Action = null!;
         }
     }
 
     internal sealed class UniformWork<U, C0, C1> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>)>? _segments;
+
         public U Uniform = default!;
-        public PooledList<(Memory<C0>, Memory<C1>)>? Segments;
         public UniformComponentAction<U, C0, C1> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1) => _segment = (memory0, memory1);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -2081,67 +2121,203 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1)
+        private void RunSegment((Memory<C0>, Memory<C1>) segment)
         {
+            var (memory0, memory1) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(Uniform, ref s0[i], ref s1[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Action = null!;
         }
     }
 
     internal sealed class DualWork<C0, C1> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, bool)>? _segments;
+
         public FilterDelegate<C0, C1> Pass = null!;
         public ComponentAction<C0, C1> Included = null!;
         public ComponentAction<C0, C1>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, bool covered) => _segment = (memory0, memory1, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i])) Included(ref s0[i], ref s1[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, bool) segment)
+        {
+            var (memory0, memory1, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            if (!covered) RunExcluded(s0, s1);
+            else if (Excluded is null) RunIncluded(s0, s1);
+            else RunBoth(s0, s1, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(ref s0[i], ref s1[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i])) Included(ref s0[i], ref s1[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, ComponentAction<C0, C1> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i])) Included(ref s0[i], ref s1[i]);
                 else excluded(ref s0[i], ref s1[i]);
             }
         }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
+        }
     }
 
     internal sealed class UniformDualWork<U, C0, C1> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, bool)>? _segments;
+
         public U Uniform = default!;
         public FilterDelegate<C0, C1> Pass = null!;
         public UniformComponentAction<U, C0, C1> Included = null!;
         public UniformComponentAction<U, C0, C1>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, bool covered) => _segment = (memory0, memory1, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i])) Included(Uniform, ref s0[i], ref s1[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, bool) segment)
+        {
+            var (memory0, memory1, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            if (!covered) RunExcluded(s0, s1);
+            else if (Excluded is null) RunIncluded(s0, s1);
+            else RunBoth(s0, s1, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(Uniform, ref s0[i], ref s1[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i])) Included(Uniform, ref s0[i], ref s1[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, UniformComponentAction<U, C0, C1> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i])) Included(Uniform, ref s0[i], ref s1[i]);
                 else excluded(Uniform, ref s0[i], ref s1[i]);
             }
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
         }
     }
 
@@ -2179,7 +2355,6 @@ namespace fennecs
         /// </summary>
         public int Count => Query.Count;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
         #endregion
 
         #region Constructor
@@ -3290,86 +3465,39 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<Work<C0, C1, C2>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<Work<C0, C1, C2>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1, C2>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2) = join.Select;
-                        Work<C0, C1, C2> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<Work<C0, C1, C2>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Action = action;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2, job.Memory3));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Action = null!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length));
+                    job.Action = action;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<Work<C0, C1, C2>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
@@ -3379,89 +3507,42 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformWork<U, C0, C1, C2>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<UniformWork<U, C0, C1, C2>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1, C2>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2) = join.Select;
-                        UniformWork<U, C0, C1, C2> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<UniformWork<U, C0, C1, C2>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Action = action;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2, job.Memory3));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length));
+                    job.Action = action;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformWork<U, C0, C1, C2>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Raw
@@ -3557,38 +3638,44 @@ namespace fennecs
 
         #region Blitters
         /// <summary>
-        /// Blit (write) a component value of type <c>C0></c>
+        /// Blit (write) a component value of type <c>C0</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C0 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C0</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C0 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C0>(match);
+            var typeExpression = match is null ? StreamTypes[0] : TypeExpression.Of<C0>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C1></c>
+        /// Blit (write) a component value of type <c>C1</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C1 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C1</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C1 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C1>(match);
+            var typeExpression = match is null ? StreamTypes[1] : TypeExpression.Of<C1>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C2></c>
+        /// Blit (write) a component value of type <c>C2</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C2 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C2</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C2 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C2>(match);
+            var typeExpression = match is null ? StreamTypes[2] : TypeExpression.Of<C2>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
@@ -3745,26 +3832,38 @@ namespace fennecs
 
     internal sealed class Work<C0, C1, C2> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>? Segments;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>? _segments;
+
         public ComponentAction<C0, C1, C2> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2) => _segment = (memory0, memory1, memory2);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1, memory2) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span, memory2.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -3774,36 +3873,61 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>) segment)
         {
+            var (memory0, memory1, memory2) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(ref s0[i], ref s1[i], ref s2[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Action = null!;
         }
     }
 
     internal sealed class UniformWork<U, C0, C1, C2> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>? _segments;
+
         public U Uniform = default!;
-        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>? Segments;
         public UniformComponentAction<U, C0, C1, C2> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2) => _segment = (memory0, memory1, memory2);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1, memory2) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span, memory2.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -3813,71 +3937,206 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>) segment)
         {
+            var (memory0, memory1, memory2) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Action = null!;
         }
     }
 
     internal sealed class DualWork<C0, C1, C2> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, bool)>? _segments;
+
         public FilterDelegate<C0, C1, C2> Pass = null!;
         public ComponentAction<C0, C1, C2> Included = null!;
         public ComponentAction<C0, C1, C2>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, bool covered) => _segment = (memory0, memory1, memory2, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var s2 = Memory3.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i], in s2[i])) Included(ref s0[i], ref s1[i], ref s2[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, bool) segment)
+        {
+            var (memory0, memory1, memory2, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            if (!covered) RunExcluded(s0, s1, s2);
+            else if (Excluded is null) RunIncluded(s0, s1, s2);
+            else RunBoth(s0, s1, s2, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(ref s0[i], ref s1[i], ref s2[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i], in s2[i])) Included(ref s0[i], ref s1[i], ref s2[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, Span<C2> s2, ComponentAction<C0, C1, C2> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i], in s2[i])) Included(ref s0[i], ref s1[i], ref s2[i]);
                 else excluded(ref s0[i], ref s1[i], ref s2[i]);
             }
         }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
+        }
     }
 
     internal sealed class UniformDualWork<U, C0, C1, C2> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, bool)>? _segments;
+
         public U Uniform = default!;
         public FilterDelegate<C0, C1, C2> Pass = null!;
         public UniformComponentAction<U, C0, C1, C2> Included = null!;
         public UniformComponentAction<U, C0, C1, C2>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, bool covered) => _segment = (memory0, memory1, memory2, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var s2 = Memory3.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i], in s2[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, bool) segment)
+        {
+            var (memory0, memory1, memory2, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            if (!covered) RunExcluded(s0, s1, s2);
+            else if (Excluded is null) RunIncluded(s0, s1, s2);
+            else RunBoth(s0, s1, s2, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1, Span<C2> s2)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i], in s2[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, Span<C2> s2, UniformComponentAction<U, C0, C1, C2> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i], in s2[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i]);
                 else excluded(Uniform, ref s0[i], ref s1[i], ref s2[i]);
             }
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
         }
     }
 
@@ -3916,7 +4175,6 @@ namespace fennecs
         /// </summary>
         public int Count => Query.Count;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
         #endregion
 
         #region Constructor
@@ -5628,88 +5886,39 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<Work<C0, C1, C2, C3>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<Work<C0, C1, C2, C3>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1, C2, C3>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3) = join.Select;
-                        Work<C0, C1, C2, C3> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<Work<C0, C1, C2, C3>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Action = action;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2, job.Memory3, job.Memory4));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Action = null!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length));
+                    job.Action = action;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<Work<C0, C1, C2, C3>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
@@ -5719,91 +5928,42 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformWork<U, C0, C1, C2, C3>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<UniformWork<U, C0, C1, C2, C3>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1, C2, C3>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3) = join.Select;
-                        UniformWork<U, C0, C1, C2, C3> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<UniformWork<U, C0, C1, C2, C3>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Action = action;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2, job.Memory3, job.Memory4));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length));
+                    job.Action = action;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformWork<U, C0, C1, C2, C3>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Raw
@@ -5902,50 +6062,58 @@ namespace fennecs
 
         #region Blitters
         /// <summary>
-        /// Blit (write) a component value of type <c>C0></c>
+        /// Blit (write) a component value of type <c>C0</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C0 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C0</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C0 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C0>(match);
+            var typeExpression = match is null ? StreamTypes[0] : TypeExpression.Of<C0>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C1></c>
+        /// Blit (write) a component value of type <c>C1</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C1 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C1</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C1 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C1>(match);
+            var typeExpression = match is null ? StreamTypes[1] : TypeExpression.Of<C1>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C2></c>
+        /// Blit (write) a component value of type <c>C2</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C2 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C2</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C2 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C2>(match);
+            var typeExpression = match is null ? StreamTypes[2] : TypeExpression.Of<C2>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C3></c>
+        /// Blit (write) a component value of type <c>C3</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C3 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C3</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C3 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C3>(match);
+            var typeExpression = match is null ? StreamTypes[3] : TypeExpression.Of<C3>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
@@ -6111,27 +6279,38 @@ namespace fennecs
 
     internal sealed class Work<C0, C1, C2, C3> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
-        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>? Segments;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>? _segments;
+
         public ComponentAction<C0, C1, C2, C3> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3) => _segment = (memory0, memory1, memory2, memory3);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1, memory2, memory3) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -6141,37 +6320,62 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>) segment)
         {
+            var (memory0, memory1, memory2, memory3) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Action = null!;
         }
     }
 
     internal sealed class UniformWork<U, C0, C1, C2, C3> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>? _segments;
+
         public U Uniform = default!;
-        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>? Segments;
         public UniformComponentAction<U, C0, C1, C2, C3> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3) => _segment = (memory0, memory1, memory2, memory3);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1, memory2, memory3) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -6181,75 +6385,209 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>) segment)
         {
+            var (memory0, memory1, memory2, memory3) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Action = null!;
         }
     }
 
     internal sealed class DualWork<C0, C1, C2, C3> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool)>? _segments;
+
         public FilterDelegate<C0, C1, C2, C3> Pass = null!;
         public ComponentAction<C0, C1, C2, C3> Included = null!;
         public ComponentAction<C0, C1, C2, C3>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, bool covered) => _segment = (memory0, memory1, memory2, memory3, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var s2 = Memory3.Span;
-            var s3 = Memory4.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool) segment)
+        {
+            var (memory0, memory1, memory2, memory3, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
+            if (!covered) RunExcluded(s0, s1, s2, s3);
+            else if (Excluded is null) RunIncluded(s0, s1, s2, s3);
+            else RunBoth(s0, s1, s2, s3, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, ComponentAction<C0, C1, C2, C3> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
                 else excluded(ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
             }
         }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
+        }
     }
 
     internal sealed class UniformDualWork<U, C0, C1, C2, C3> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool)>? _segments;
+
         public U Uniform = default!;
         public FilterDelegate<C0, C1, C2, C3> Pass = null!;
         public UniformComponentAction<U, C0, C1, C2, C3> Included = null!;
         public UniformComponentAction<U, C0, C1, C2, C3>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, bool covered) => _segment = (memory0, memory1, memory2, memory3, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var s2 = Memory3.Span;
-            var s3 = Memory4.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, bool) segment)
+        {
+            var (memory0, memory1, memory2, memory3, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
+            if (!covered) RunExcluded(s0, s1, s2, s3);
+            else if (Excluded is null) RunIncluded(s0, s1, s2, s3);
+            else RunBoth(s0, s1, s2, s3, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, UniformComponentAction<U, C0, C1, C2, C3> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i], in s2[i], in s3[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
                 else excluded(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i]);
             }
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
         }
     }
 
@@ -6289,7 +6627,6 @@ namespace fennecs
         /// </summary>
         public int Count => Query.Count;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
         #endregion
 
         #region Constructor
@@ -8758,90 +9095,39 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<Work<C0, C1, C2, C3, C4>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<Work<C0, C1, C2, C3, C4>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1, C2, C3, C4>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3, s4) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3, s4) = join.Select;
-                        Work<C0, C1, C2, C3, C4> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<Work<C0, C1, C2, C3, C4>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Memory5 = s4.AsMemory(start, length);
-                            job.Action = action;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2, job.Memory3, job.Memory4, job.Memory5));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Action = null!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length));
+                    job.Action = action;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<Work<C0, C1, C2, C3, C4>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Stream{C0}.Job{U}(U, UniformComponentAction{U, C0})"/>
@@ -8851,93 +9137,42 @@ namespace fennecs
             AssertNotFamily();
             AssertNoWildcards(StreamTypes);
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformWork<U, C0, C1, C2, C3, C4>>.Rent();
-            var segment = 0;
-            var workerLimit = Concurrency + 1; // Allow the rounding remainder without batching the dense case.
-            var expectedSegments = 0;
+            var chunkSize = Workloads.ChunkSize(Count);
+            var segments = 0;
             foreach (var table in Archetypes)
             {
-                expectedSegments += table.Count / chunkSize + Math.Sign(table.Count % chunkSize);
+                segments += Workloads.Chunks(table.Count, chunkSize);
             }
-            var batchSegments = expectedSegments > workerLimit;
+
+            using var schedule = new JobSchedule<UniformWork<U, C0, C1, C2, C3, C4>>(segments);
 
             foreach (var table in Archetypes)
             {
                 using var join = table.CrossJoin<C0, C1, C2, C3, C4>(StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3, s4) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3, s4) = join.Select;
-                        UniformWork<U, C0, C1, C2, C3, C4> job;
-                        if (!batchSegments || jobs.Count < workerLimit)
-                        {
-                            job = JobPool<UniformWork<U, C0, C1, C2, C3, C4>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Memory5 = s4.AsMemory(start, length);
-                            job.Action = action;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            jobs.Add(job);
-                            if (!batchSegments)
-                            {
-                                countdown.AddCount();
-                                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                            }
-                        }
-                        else
-                        {
-                            job = jobs[segment % jobs.Count];
-                            if (job.Segments is null)
-                            {
-                                job.Segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>.Rent();
-                                job.Segments.Add((job.Memory1, job.Memory2, job.Memory3, job.Memory4, job.Memory5));
-                            }
-                            job.Segments.Add((s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length)));
-                        }
-                        segment++;
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length));
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            if (batchSegments) foreach (var job in jobs)
-            {
-                countdown.AddCount();
-                ThreadPool.UnsafeQueueUserWorkItem(job, true);
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Segments?.Dispose();
-                job.Segments = null;
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length));
+                    job.Action = action;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformWork<U, C0, C1, C2, C3, C4>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Raw
@@ -9039,62 +9274,72 @@ namespace fennecs
 
         #region Blitters
         /// <summary>
-        /// Blit (write) a component value of type <c>C0></c>
+        /// Blit (write) a component value of type <c>C0</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C0 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C0</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C0 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C0>(match);
+            var typeExpression = match is null ? StreamTypes[0] : TypeExpression.Of<C0>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C1></c>
+        /// Blit (write) a component value of type <c>C1</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C1 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C1</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C1 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C1>(match);
+            var typeExpression = match is null ? StreamTypes[1] : TypeExpression.Of<C1>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C2></c>
+        /// Blit (write) a component value of type <c>C2</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C2 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C2</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C2 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C2>(match);
+            var typeExpression = match is null ? StreamTypes[2] : TypeExpression.Of<C2>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C3></c>
+        /// Blit (write) a component value of type <c>C3</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C3 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C3</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C3 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C3>(match);
+            var typeExpression = match is null ? StreamTypes[3] : TypeExpression.Of<C3>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
         /// <summary>
-        /// Blit (write) a component value of type <c>C4></c>
+        /// Blit (write) a component value of type <c>C4</c>
         /// to all entities matched by this query.
         /// </summary>
-        public void Blit(C4 value, Match match = default)
+        /// <param name="value">the value to write</param>
+        /// <param name="match">which <c>C4</c> components to write to; defaults to the ones this Stream iterates.</param>
+        public void Blit(C4 value, Match? match = null)
         {
             AssertNotFamily();
             if (match == Match.Family) throw new InvalidOperationException("Cannot blit to a Family.");
-            var typeExpression = TypeExpression.Of<C4>(match);
+            var typeExpression = match is null ? StreamTypes[4] : TypeExpression.Of<C4>(match.Value);
             foreach (var table in Archetypes)
                 table.Fill(typeExpression, value);
         }
@@ -9269,28 +9514,38 @@ namespace fennecs
 
     internal sealed class Work<C0, C1, C2, C3, C4> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
-        public Memory<C4> Memory5;
-        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>? Segments;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>? _segments;
+
         public ComponentAction<C0, C1, C2, C3, C4> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4) => _segment = (memory0, memory1, memory2, memory3, memory4);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3, memory4));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span, Memory5.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1, memory2, memory3, memory4) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span, memory4.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -9300,38 +9555,63 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>) segment)
         {
+            var (memory0, memory1, memory2, memory3, memory4) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
+            var s4 = memory4.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Action = null!;
         }
     }
 
     internal sealed class UniformWork<U, C0, C1, C2, C3, C4> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
-        public Memory<C4> Memory5;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>? _segments;
+
         public U Uniform = default!;
-        public PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>? Segments;
         public UniformComponentAction<U, C0, C1, C2, C3, C4> Action = null!;
+
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4) => _segment = (memory0, memory1, memory2, memory3, memory4);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3, memory4));
+        }
 
         protected override void Run()
         {
-            if (Segments is not { } segments)
+            if (_segments is null)
             {
-                RunSegment(Memory1.Span, Memory2.Span, Memory3.Span, Memory4.Span, Memory5.Span);
+                RunSegment(_segment);
                 return;
             }
 
             List<Exception>? faults = null;
-            foreach (var (memory0, memory1, memory2, memory3, memory4) in segments)
+            foreach (var segment in _segments)
             {
                 try
                 {
-                    RunSegment(memory0.Span, memory1.Span, memory2.Span, memory3.Span, memory4.Span);
+                    RunSegment(segment);
                 }
                 catch (Exception exception)
                 {
@@ -9341,79 +9621,212 @@ namespace fennecs
             RethrowSegmentFaults(faults);
         }
 
-        private void RunSegment(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>) segment)
         {
+            var (memory0, memory1, memory2, memory3, memory4) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
+            var s4 = memory4.Span;
             for (var i = 0; i < s0.Length; i++)
                 Action(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Action = null!;
         }
     }
 
     internal sealed class DualWork<C0, C1, C2, C3, C4> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
-        public Memory<C4> Memory5;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool)>? _segments;
+
         public FilterDelegate<C0, C1, C2, C3, C4> Pass = null!;
         public ComponentAction<C0, C1, C2, C3, C4> Included = null!;
         public ComponentAction<C0, C1, C2, C3, C4>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4, bool covered) => _segment = (memory0, memory1, memory2, memory3, memory4, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3, memory4, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var s2 = Memory3.Span;
-            var s3 = Memory4.Span;
-            var s4 = Memory5.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool) segment)
+        {
+            var (memory0, memory1, memory2, memory3, memory4, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
+            var s4 = memory4.Span;
+            if (!covered) RunExcluded(s0, s1, s2, s3, s4);
+            else if (Excluded is null) RunIncluded(s0, s1, s2, s3, s4);
+            else RunBoth(s0, s1, s2, s3, s4, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4, ComponentAction<C0, C1, C2, C3, C4> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
                 else excluded(ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
             }
         }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
+        }
     }
 
     internal sealed class UniformDualWork<U, C0, C1, C2, C3, C4> : Workload
     {
-        public Memory<C0> Memory1;
-        public Memory<C1> Memory2;
-        public Memory<C2> Memory3;
-        public Memory<C3> Memory4;
-        public Memory<C4> Memory5;
+        // Most jobs have one segment. The list is only for fragmented Queries.
+        private (Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool) _segment;
+        private PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool)>? _segments;
+
         public U Uniform = default!;
         public FilterDelegate<C0, C1, C2, C3, C4> Pass = null!;
         public UniformComponentAction<U, C0, C1, C2, C3, C4> Included = null!;
         public UniformComponentAction<U, C0, C1, C2, C3, C4>? Excluded;
 
+        public void Assign(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4, bool covered) => _segment = (memory0, memory1, memory2, memory3, memory4, covered);
+
+        public void Append(Memory<C0> memory0, Memory<C1> memory1, Memory<C2> memory2, Memory<C3> memory3, Memory<C4> memory4, bool covered)
+        {
+            if (_segments is null)
+            {
+                _segments = PooledList<(Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool)>.Rent();
+                _segments.Add(_segment);
+            }
+            _segments.Add((memory0, memory1, memory2, memory3, memory4, covered));
+        }
+
         protected override void Run()
         {
-            var s0 = Memory1.Span;
-            var s1 = Memory2.Span;
-            var s2 = Memory3.Span;
-            var s3 = Memory4.Span;
-            var s4 = Memory5.Span;
-            var excluded = Excluded;
-            if (excluded is null)
+            if (_segments is null)
             {
-                for (var i = 0; i < s0.Length; i++)
-                    if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+                RunSegment(_segment);
                 return;
             }
 
+            List<Exception>? faults = null;
+            foreach (var segment in _segments)
+            {
+                try
+                {
+                    RunSegment(segment);
+                }
+                catch (Exception exception)
+                {
+                    (faults ??= []).Add(exception);
+                }
+            }
+            RethrowSegmentFaults(faults);
+        }
+
+        private void RunSegment((Memory<C0>, Memory<C1>, Memory<C2>, Memory<C3>, Memory<C4>, bool) segment)
+        {
+            var (memory0, memory1, memory2, memory3, memory4, covered) = segment;
+            var s0 = memory0.Span;
+            var s1 = memory1.Span;
+            var s2 = memory2.Span;
+            var s3 = memory3.Span;
+            var s4 = memory4.Span;
+            if (!covered) RunExcluded(s0, s1, s2, s3, s4);
+            else if (Excluded is null) RunIncluded(s0, s1, s2, s3, s4);
+            else RunBoth(s0, s1, s2, s3, s4, Excluded);
+        }
+
+        // Separate methods, because the JIT optimizes each of these loops better on its own.
+        private void RunExcluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                Excluded!(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+
+        private void RunIncluded(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4)
+        {
+            for (var i = 0; i < s0.Length; i++)
+                if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
+        }
+
+        private void RunBoth(Span<C0> s0, Span<C1> s1, Span<C2> s2, Span<C3> s3, Span<C4> s4, UniformComponentAction<U, C0, C1, C2, C3, C4> excluded)
+        {
             for (var i = 0; i < s0.Length; i++)
             {
                 if (Pass(in s0[i], in s1[i], in s2[i], in s3[i], in s4[i])) Included(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
                 else excluded(Uniform, ref s0[i], ref s1[i], ref s2[i], ref s3[i], ref s4[i]);
             }
+        }
+
+        public override void Reset()
+        {
+            base.Reset();
+            _segments?.Dispose();
+            _segments = null;
+            _segment = default;
+            Uniform = default!;
+            Pass = null!;
+            Included = null!;
+            Excluded = null;
         }
     }
 

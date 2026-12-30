@@ -49,8 +49,6 @@ namespace fennecs
 
         private World World => Query.World;
 
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
-
         private bool HasPredicates => _filter0 is not null;
 
         /// <summary>
@@ -454,10 +452,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<DualWork<C0>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0>>(segments);
             FilterDelegate<C0> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -465,45 +469,27 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var s0 = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var s0 = join.Select;
-                        var job = JobPool<DualWork<C0>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<DualWork<C0>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0})"/>
@@ -512,10 +498,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformDualWork<U, C0>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0>>(segments);
             FilterDelegate<C0> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -523,48 +515,30 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var s0 = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var s0 = join.Select;
-                        var job = JobPool<UniformDualWork<U, C0>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.Uniform = uniform;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformDualWork<U, C0>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Job (included, excluded)
@@ -583,11 +557,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<DualWork<C0>>.Rent();
-            using var plainJobs = PooledList<Work<C0>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0>>(segments);
             FilterDelegate<C0> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -595,66 +573,27 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var s0 = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var s0 = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<DualWork<C0>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<Work<C0>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<C0>>.Return(dualJobs);
-            JobPool<Work<C0>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0}, ComponentAction{C0})"/>
@@ -663,11 +602,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<UniformDualWork<U, C0>>.Rent();
-            using var plainJobs = PooledList<UniformWork<U, C0>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0>>(segments);
             FilterDelegate<C0> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -675,71 +618,30 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var s0 = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var s0 = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<UniformDualWork<U, C0>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<UniformWork<U, C0>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, C0>>.Return(dualJobs);
-            JobPool<UniformWork<U, C0>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region IEnumerable
@@ -773,21 +675,29 @@ namespace fennecs
         /// </summary>
         /// <remarks>
         /// With per-entity predicates set, this is not supported on wildcard Stream Types.
+        /// If the World is locked, the Entities despawn once the last lock is released.
         /// </remarks>
         public void Despawn()
         {
             if (!HasPredicates)
             {
-                // Loop because Truncate side effects (e.g. relation cleanup) can migrate
-                // entities into matched archetypes.
-                while (IncludedCount > 0)
+                if (World.Mode != World.WorldMode.Immediate)
                 {
-                    using var worldLock = World.Lock();
                     foreach (var table in Archetypes)
                     {
-                        if (Includes(table)) table.Truncate(0);
+                        if (!Includes(table)) continue;
+                        foreach (var entity in table) World.Despawn(entity);
                     }
+                    return;
                 }
+
+                // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+                var indices = new List<EntityIndex>();
+                foreach (var table in Archetypes)
+                {
+                    if (Includes(table)) table.Take(0, indices);
+                }
+                World.Recycle(Query.Aspect, indices);
                 return;
             }
 
@@ -1011,8 +921,6 @@ namespace fennecs
         private SortedSet<Archetype> Archetypes => Query.Archetypes;
 
         private World World => Query.World;
-
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
 
         private bool HasPredicates => _filter0 is not null || _filter1 is not null;
 
@@ -1605,10 +1513,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<DualWork<C0, C1>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1>>(segments);
             FilterDelegate<C0, C1> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -1616,47 +1530,27 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1) = join.Select;
-                        var job = JobPool<DualWork<C0, C1>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<DualWork<C0, C1>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1})"/>
@@ -1665,10 +1559,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformDualWork<U, C0, C1>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1>>(segments);
             FilterDelegate<C0, C1> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -1676,50 +1576,30 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1) = join.Select;
-                        var job = JobPool<UniformDualWork<U, C0, C1>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.Uniform = uniform;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformDualWork<U, C0, C1>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Job (included, excluded)
@@ -1738,11 +1618,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<DualWork<C0, C1>>.Rent();
-            using var plainJobs = PooledList<Work<C0, C1>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1>>(segments);
             FilterDelegate<C0, C1> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -1750,70 +1634,27 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<DualWork<C0, C1>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<Work<C0, C1>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<C0, C1>>.Return(dualJobs);
-            JobPool<Work<C0, C1>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1}, ComponentAction{C0, C1})"/>
@@ -1822,11 +1663,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<UniformDualWork<U, C0, C1>>.Rent();
-            using var plainJobs = PooledList<UniformWork<U, C0, C1>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1>>(segments);
             FilterDelegate<C0, C1> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -1834,75 +1679,30 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<UniformDualWork<U, C0, C1>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<UniformWork<U, C0, C1>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, C0, C1>>.Return(dualJobs);
-            JobPool<UniformWork<U, C0, C1>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region IEnumerable
@@ -1936,21 +1736,29 @@ namespace fennecs
         /// </summary>
         /// <remarks>
         /// With per-entity predicates set, this is not supported on wildcard Stream Types.
+        /// If the World is locked, the Entities despawn once the last lock is released.
         /// </remarks>
         public void Despawn()
         {
             if (!HasPredicates)
             {
-                // Loop because Truncate side effects (e.g. relation cleanup) can migrate
-                // entities into matched archetypes.
-                while (IncludedCount > 0)
+                if (World.Mode != World.WorldMode.Immediate)
                 {
-                    using var worldLock = World.Lock();
                     foreach (var table in Archetypes)
                     {
-                        if (Includes(table)) table.Truncate(0);
+                        if (!Includes(table)) continue;
+                        foreach (var entity in table) World.Despawn(entity);
                     }
+                    return;
                 }
+
+                // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+                var indices = new List<EntityIndex>();
+                foreach (var table in Archetypes)
+                {
+                    if (Includes(table)) table.Take(0, indices);
+                }
+                World.Recycle(Query.Aspect, indices);
                 return;
             }
 
@@ -2177,8 +1985,6 @@ namespace fennecs
         private SortedSet<Archetype> Archetypes => Query.Archetypes;
 
         private World World => Query.World;
-
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
 
         private bool HasPredicates => _filter0 is not null || _filter1 is not null || _filter2 is not null;
 
@@ -3023,10 +2829,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<DualWork<C0, C1, C2>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1, C2>>(segments);
             FilterDelegate<C0, C1, C2> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -3034,49 +2846,27 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1, C2>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2) = join.Select;
-                        var job = JobPool<DualWork<C0, C1, C2>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Memory3 = s2.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<DualWork<C0, C1, C2>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1, C2})"/>
@@ -3085,10 +2875,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformDualWork<U, C0, C1, C2>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1, C2>>(segments);
             FilterDelegate<C0, C1, C2> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -3096,52 +2892,30 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1, C2>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2) = join.Select;
-                        var job = JobPool<UniformDualWork<U, C0, C1, C2>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Memory3 = s2.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.Uniform = uniform;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformDualWork<U, C0, C1, C2>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Job (included, excluded)
@@ -3160,11 +2934,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<DualWork<C0, C1, C2>>.Rent();
-            using var plainJobs = PooledList<Work<C0, C1, C2>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1, C2>>(segments);
             FilterDelegate<C0, C1, C2> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -3172,74 +2950,27 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1, C2>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<DualWork<C0, C1, C2>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<Work<C0, C1, C2>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<C0, C1, C2>>.Return(dualJobs);
-            JobPool<Work<C0, C1, C2>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1, C2}, ComponentAction{C0, C1, C2})"/>
@@ -3248,11 +2979,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<UniformDualWork<U, C0, C1, C2>>.Rent();
-            using var plainJobs = PooledList<UniformWork<U, C0, C1, C2>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1, C2>>(segments);
             FilterDelegate<C0, C1, C2> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -3260,79 +2995,30 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1, C2>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<UniformDualWork<U, C0, C1, C2>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<UniformWork<U, C0, C1, C2>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, C0, C1, C2>>.Return(dualJobs);
-            JobPool<UniformWork<U, C0, C1, C2>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region IEnumerable
@@ -3366,21 +3052,29 @@ namespace fennecs
         /// </summary>
         /// <remarks>
         /// With per-entity predicates set, this is not supported on wildcard Stream Types.
+        /// If the World is locked, the Entities despawn once the last lock is released.
         /// </remarks>
         public void Despawn()
         {
             if (!HasPredicates)
             {
-                // Loop because Truncate side effects (e.g. relation cleanup) can migrate
-                // entities into matched archetypes.
-                while (IncludedCount > 0)
+                if (World.Mode != World.WorldMode.Immediate)
                 {
-                    using var worldLock = World.Lock();
                     foreach (var table in Archetypes)
                     {
-                        if (Includes(table)) table.Truncate(0);
+                        if (!Includes(table)) continue;
+                        foreach (var entity in table) World.Despawn(entity);
                     }
+                    return;
                 }
+
+                // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+                var indices = new List<EntityIndex>();
+                foreach (var table in Archetypes)
+                {
+                    if (Includes(table)) table.Take(0, indices);
+                }
+                World.Recycle(Query.Aspect, indices);
                 return;
             }
 
@@ -3610,8 +3304,6 @@ namespace fennecs
         private SortedSet<Archetype> Archetypes => Query.Archetypes;
 
         private World World => Query.World;
-
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
 
         private bool HasPredicates => _filter0 is not null || _filter1 is not null || _filter2 is not null || _filter3 is not null;
 
@@ -4772,10 +4464,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<DualWork<C0, C1, C2, C3>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1, C2, C3>>(segments);
             FilterDelegate<C0, C1, C2, C3> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -4783,51 +4481,27 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1, C2, C3>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3) = join.Select;
-                        var job = JobPool<DualWork<C0, C1, C2, C3>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Memory3 = s2.AsMemory(start, length);
-                        job.Memory4 = s3.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<DualWork<C0, C1, C2, C3>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1, C2, C3})"/>
@@ -4836,10 +4510,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformDualWork<U, C0, C1, C2, C3>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1, C2, C3>>(segments);
             FilterDelegate<C0, C1, C2, C3> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -4847,54 +4527,30 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1, C2, C3>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3) = join.Select;
-                        var job = JobPool<UniformDualWork<U, C0, C1, C2, C3>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Memory3 = s2.AsMemory(start, length);
-                        job.Memory4 = s3.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.Uniform = uniform;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformDualWork<U, C0, C1, C2, C3>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Job (included, excluded)
@@ -4913,11 +4569,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<DualWork<C0, C1, C2, C3>>.Rent();
-            using var plainJobs = PooledList<Work<C0, C1, C2, C3>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1, C2, C3>>(segments);
             FilterDelegate<C0, C1, C2, C3> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -4925,78 +4585,27 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1, C2, C3>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<DualWork<C0, C1, C2, C3>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<Work<C0, C1, C2, C3>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<C0, C1, C2, C3>>.Return(dualJobs);
-            JobPool<Work<C0, C1, C2, C3>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1, C2, C3}, ComponentAction{C0, C1, C2, C3})"/>
@@ -5005,11 +4614,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<UniformDualWork<U, C0, C1, C2, C3>>.Rent();
-            using var plainJobs = PooledList<UniformWork<U, C0, C1, C2, C3>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1, C2, C3>>(segments);
             FilterDelegate<C0, C1, C2, C3> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -5017,83 +4630,30 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1, C2, C3>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<UniformDualWork<U, C0, C1, C2, C3>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<UniformWork<U, C0, C1, C2, C3>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, C0, C1, C2, C3>>.Return(dualJobs);
-            JobPool<UniformWork<U, C0, C1, C2, C3>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region IEnumerable
@@ -5127,21 +4687,29 @@ namespace fennecs
         /// </summary>
         /// <remarks>
         /// With per-entity predicates set, this is not supported on wildcard Stream Types.
+        /// If the World is locked, the Entities despawn once the last lock is released.
         /// </remarks>
         public void Despawn()
         {
             if (!HasPredicates)
             {
-                // Loop because Truncate side effects (e.g. relation cleanup) can migrate
-                // entities into matched archetypes.
-                while (IncludedCount > 0)
+                if (World.Mode != World.WorldMode.Immediate)
                 {
-                    using var worldLock = World.Lock();
                     foreach (var table in Archetypes)
                     {
-                        if (Includes(table)) table.Truncate(0);
+                        if (!Includes(table)) continue;
+                        foreach (var entity in table) World.Despawn(entity);
                     }
+                    return;
                 }
+
+                // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+                var indices = new List<EntityIndex>();
+                foreach (var table in Archetypes)
+                {
+                    if (Includes(table)) table.Take(0, indices);
+                }
+                World.Recycle(Query.Aspect, indices);
                 return;
             }
 
@@ -5374,8 +4942,6 @@ namespace fennecs
         private SortedSet<Archetype> Archetypes => Query.Archetypes;
 
         private World World => Query.World;
-
-        private static int Concurrency => Math.Max(1, Environment.ProcessorCount - 2);
 
         private bool HasPredicates => _filter0 is not null || _filter1 is not null || _filter2 is not null || _filter3 is not null || _filter4 is not null;
 
@@ -6916,10 +6482,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<DualWork<C0, C1, C2, C3, C4>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1, C2, C3, C4>>(segments);
             FilterDelegate<C0, C1, C2, C3, C4> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -6927,53 +6499,27 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1, C2, C3, C4>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3, s4) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3, s4) = join.Select;
-                        var job = JobPool<DualWork<C0, C1, C2, C3, C4>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Memory3 = s2.AsMemory(start, length);
-                        job.Memory4 = s3.AsMemory(start, length);
-                        job.Memory5 = s4.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<DualWork<C0, C1, C2, C3, C4>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1, C2, C3, C4})"/>
@@ -6982,10 +6528,16 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, IncludedCount / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var jobs = PooledList<UniformDualWork<U, C0, C1, C2, C3, C4>>.Rent();
+            var chunkSize = Workloads.ChunkSize(IncludedCount);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                if (!Includes(table)) continue;
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1, C2, C3, C4>>(segments);
             FilterDelegate<C0, C1, C2, C3, C4> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -6993,56 +6545,30 @@ namespace fennecs
                 if (!Includes(table)) continue;
                 using var join = table.CrossJoin<C0, C1, C2, C3, C4>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3, s4) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3, s4) = join.Select;
-                        var job = JobPool<UniformDualWork<U, C0, C1, C2, C3, C4>>.Rent();
-                        job.Memory1 = s0.AsMemory(start, length);
-                        job.Memory2 = s1.AsMemory(start, length);
-                        job.Memory3 = s2.AsMemory(start, length);
-                        job.Memory4 = s3.AsMemory(start, length);
-                        job.Memory5 = s4.AsMemory(start, length);
-                        job.Included = action;
-                        job.Excluded = null;
-                        job.Pass = pass;
-                        job.Uniform = uniform;
-                        job.CountDown = countdown;
-                        jobs.Add(job);
-
-                        ThreadPool.UnsafeQueueUserWorkItem(job, true);
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), true);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, jobs);
-            foreach (var job in jobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), true);
+                    job.Pass = pass;
+                    job.Included = action;
+                    job.Excluded = null;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            JobPool<UniformDualWork<U, C0, C1, C2, C3, C4>>.Return(jobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region Job (included, excluded)
@@ -7061,11 +6587,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<DualWork<C0, C1, C2, C3, C4>>.Rent();
-            using var plainJobs = PooledList<Work<C0, C1, C2, C3, C4>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<DualWork<C0, C1, C2, C3, C4>>(segments);
             FilterDelegate<C0, C1, C2, C3, C4> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -7073,82 +6603,27 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1, C2, C3, C4>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3, s4) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3, s4) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<DualWork<C0, C1, C2, C3, C4>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Memory5 = s4.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<Work<C0, C1, C2, C3, C4>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Memory5 = s4.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Action = null!;
-                job.CountDown = null!;
-            }
-            JobPool<DualWork<C0, C1, C2, C3, C4>>.Return(dualJobs);
-            JobPool<Work<C0, C1, C2, C3, C4>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
 
         /// <inheritdoc cref="Job(ComponentAction{C0, C1, C2, C3, C4}, ComponentAction{C0, C1, C2, C3, C4})"/>
@@ -7157,11 +6632,15 @@ namespace fennecs
         {
             AssertNoWildcards();
             using var worldLock = World.Lock();
-            var chunkSize = Math.Max(1, Query.Count / Concurrency);
 
-            using var countdown = new CountdownEvent(initialCount: 1);
-            using var dualJobs = PooledList<UniformDualWork<U, C0, C1, C2, C3, C4>>.Rent();
-            using var plainJobs = PooledList<UniformWork<U, C0, C1, C2, C3, C4>>.Rent();
+            var chunkSize = Workloads.ChunkSize(Query.Count);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<UniformDualWork<U, C0, C1, C2, C3, C4>>(segments);
             FilterDelegate<C0, C1, C2, C3, C4> pass = Pass;
 
             foreach (var table in Archetypes)
@@ -7169,87 +6648,30 @@ namespace fennecs
                 var covered = Includes(table);
                 using var join = table.CrossJoin<C0, C1, C2, C3, C4>(Stream.StreamTypes.AsSpan());
                 if (join.Empty) continue;
+                var (s0, s1, s2, s3, s4) = join.Select; // no wildcards, so there is exactly one permutation
+
                 var count = table.Count;
-                var partitions = count / chunkSize + Math.Sign(count % chunkSize);
-
-                do
+                for (var start = 0; start < count; start += chunkSize)
                 {
-                    for (var chunk = 0; chunk < partitions; chunk++)
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
                     {
-                        countdown.AddCount();
-                        var start = chunk * chunkSize;
-                        var length = Math.Min(chunkSize, count - start);
-
-                        var (s0, s1, s2, s3, s4) = join.Select;
-                        if (covered)
-                        {
-                            var job = JobPool<UniformDualWork<U, C0, C1, C2, C3, C4>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Memory5 = s4.AsMemory(start, length);
-                            job.Included = included;
-                            job.Excluded = excluded;
-                            job.Pass = pass;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            dualJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
-                        else
-                        {
-                            var job = JobPool<UniformWork<U, C0, C1, C2, C3, C4>>.Rent();
-                            job.Memory1 = s0.AsMemory(start, length);
-                            job.Memory2 = s1.AsMemory(start, length);
-                            job.Memory3 = s2.AsMemory(start, length);
-                            job.Memory4 = s3.AsMemory(start, length);
-                            job.Memory5 = s4.AsMemory(start, length);
-                            job.Action = excluded;
-                            job.Uniform = uniform;
-                            job.CountDown = countdown;
-                            plainJobs.Add(job);
-
-                            ThreadPool.UnsafeQueueUserWorkItem(job, true);
-                        }
+                        job.Append(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), covered);
+                        continue;
                     }
-                } while (join.Iterate());
-            }
-            countdown.Signal();
-            countdown.Wait();
 
-            List<Exception>? faults = null;
-            Workloads.CollectFaults(ref faults, dualJobs);
-            Workloads.CollectFaults(ref faults, plainJobs);
-            foreach (var job in dualJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Pass = null!;
-                job.Included = null!;
-                job.Excluded = null;
-                job.Uniform = default!;
-                job.CountDown = null!;
+                    job.Assign(s0.AsMemory(start, length), s1.AsMemory(start, length), s2.AsMemory(start, length), s3.AsMemory(start, length), s4.AsMemory(start, length), covered);
+                    job.Pass = pass;
+                    job.Included = included;
+                    job.Excluded = excluded;
+                    job.Uniform = uniform;
+                    schedule.Submit(job);
+                }
             }
-            foreach (var job in plainJobs)
-            {
-                job.Memory1 = default;
-                job.Memory2 = default;
-                job.Memory3 = default;
-                job.Memory4 = default;
-                job.Memory5 = default;
-                job.Action = null!;
-                job.Uniform = default!;
-                job.CountDown = null!;
-            }
-            JobPool<UniformDualWork<U, C0, C1, C2, C3, C4>>.Return(dualJobs);
-            JobPool<UniformWork<U, C0, C1, C2, C3, C4>>.Return(plainJobs);
-            Workloads.Rethrow(faults);
+
+            schedule.Complete();
         }
+
         #endregion
 
         #region IEnumerable
@@ -7283,21 +6705,29 @@ namespace fennecs
         /// </summary>
         /// <remarks>
         /// With per-entity predicates set, this is not supported on wildcard Stream Types.
+        /// If the World is locked, the Entities despawn once the last lock is released.
         /// </remarks>
         public void Despawn()
         {
             if (!HasPredicates)
             {
-                // Loop because Truncate side effects (e.g. relation cleanup) can migrate
-                // entities into matched archetypes.
-                while (IncludedCount > 0)
+                if (World.Mode != World.WorldMode.Immediate)
                 {
-                    using var worldLock = World.Lock();
                     foreach (var table in Archetypes)
                     {
-                        if (Includes(table)) table.Truncate(0);
+                        if (!Includes(table)) continue;
+                        foreach (var entity in table) World.Despawn(entity);
                     }
+                    return;
                 }
+
+                // Remove all rows first. Cleaning up relations creates Archetypes and moves survivors between them.
+                var indices = new List<EntityIndex>();
+                foreach (var table in Archetypes)
+                {
+                    if (Includes(table)) table.Take(0, indices);
+                }
+                World.Recycle(Query.Aspect, indices);
                 return;
             }
 

@@ -4,13 +4,13 @@ namespace fennecs.tests;
 
 public class MatchBitsTests
 {
-    private static readonly Entity E1 = TestEntity.Create(123);
-    private static readonly Entity E2 = TestEntity.Create(456);
+    private static readonly Match E1 = TestEntity.MatchFor(123);
+    private static readonly Match E2 = TestEntity.MatchFor(456);
 
     // Archetype content: one plain, one Entity relation, one Object Link.
     private static Signature ArchetypeSignature => new(
         TypeExpression.Of<int>(Match.Plain),
-        TypeExpression.Of<float>(Match.Relation(E1)),
+        TypeExpression.Of<float>(E1),
         TypeExpression.Of<string>(Match.Link("hello")));
 
 
@@ -19,7 +19,7 @@ public class MatchBitsTests
         Match[] matches =
         [
             Match.Plain, Match.Any, Match.Target, Match.Entity, Match.Object,
-            Match.Relation(E1), Match.Relation(E2),
+            E1, E2,
         ];
 
         foreach (var match in matches)
@@ -63,9 +63,9 @@ public class MatchBitsTests
         Assert.False(bits.MatchesElement(TypeExpression.Of<float>(Match.Object)));
 
         // Specific keys: exact target only, and only on the right type.
-        Assert.True(bits.MatchesElement(TypeExpression.Of<float>(Match.Relation(E1))));
-        Assert.False(bits.MatchesElement(TypeExpression.Of<float>(Match.Relation(E2))));
-        Assert.False(bits.MatchesElement(TypeExpression.Of<int>(Match.Relation(E1))));
+        Assert.True(bits.MatchesElement(TypeExpression.Of<float>(E1)));
+        Assert.False(bits.MatchesElement(TypeExpression.Of<float>(E2)));
+        Assert.False(bits.MatchesElement(TypeExpression.Of<int>(E1)));
         Assert.True(bits.MatchesElement(TypeExpression.Of<string>(Match.Link("hello"))));
         Assert.False(bits.MatchesElement(TypeExpression.Of<string>(Match.Link("world"))));
     }
@@ -99,7 +99,7 @@ public class MatchBitsTests
         [
             TypeExpression.Of<Animal>(Match.Plain), TypeExpression.Of<Fox>(Match.Plain),
             TypeExpression.Of<Fennec>(Match.Plain), TypeExpression.Of<Rock>(Match.Plain),
-            TypeExpression.Of<Fennec>(Match.Relation(E1)),
+            TypeExpression.Of<Fennec>(E1),
         ];
         TypeExpression[] queries =
         [
@@ -147,9 +147,9 @@ public class MatchBitsTests
         AssertMaskAgreement(signature, new Mask().Has(TypeExpression.Of<double>(Match.Plain)), expected: false);
         AssertMaskAgreement(signature, new Mask()
             .Has(TypeExpression.Of<int>(Match.Plain))
-            .Has(TypeExpression.Of<float>(Match.Relation(E1))), expected: true);
+            .Has(TypeExpression.Of<float>(E1)), expected: true);
         AssertMaskAgreement(signature, new Mask()
-            .Has(TypeExpression.Of<float>(Match.Relation(E2))), expected: false);
+            .Has(TypeExpression.Of<float>(E2)), expected: false);
 
         // Not overrides Has.
         AssertMaskAgreement(signature, new Mask()
@@ -158,9 +158,9 @@ public class MatchBitsTests
         AssertMaskAgreement(signature, new Mask()
             .Not(TypeExpression.Of<double>(Match.Any)), expected: true);
         AssertMaskAgreement(signature, new Mask()
-            .Not(TypeExpression.Of<float>(Match.Relation(E2))), expected: true);
+            .Not(TypeExpression.Of<float>(E2)), expected: true);
         AssertMaskAgreement(signature, new Mask()
-            .Not(TypeExpression.Of<float>(Match.Relation(E1))), expected: false);
+            .Not(TypeExpression.Of<float>(E1)), expected: false);
 
         // Any: at least one entry.
         AssertMaskAgreement(signature, new Mask()
@@ -181,9 +181,9 @@ public class MatchBitsTests
             TypeExpression.Of<float>(Match.Plain),
             TypeExpression.Of<double>(Match.Plain),
             TypeExpression.Of<long>(Match.Plain),
-            TypeExpression.Of<float>(Match.Relation(E1)),
-            TypeExpression.Of<float>(Match.Relation(E2)),
-            TypeExpression.Of<long>(Match.Relation(E1)),
+            TypeExpression.Of<float>(E1),
+            TypeExpression.Of<float>(E2),
+            TypeExpression.Of<long>(E1),
             TypeExpression.Of<string>(Match.Link("hello")),
             TypeExpression.Of<string>(Match.Link("world")),
         ];
@@ -211,18 +211,18 @@ public class MatchBitsTests
     {
         var pool = AllQueryForms().ToArray();
         foreach (var required in pool)
-        foreach (var removal in pool)
-        {
-            var allowed = required.Equals(removal) || required.Matches(removal) || removal.Matches(required);
-            Assert.Equal(allowed, new Mask().Has(required).SafeForRemoval(removal));
-        }
+            foreach (var removal in pool)
+            {
+                var allowed = required.Equals(removal) || required.Matches(removal) || removal.Matches(required);
+                Assert.Equal(allowed, new Mask().Has(required).SafeForRemoval(removal));
+            }
     }
 
 
     [Fact]
     public void Bloom_False_Positive_Falls_Through_To_Precise_No()
     {
-        var target = TypeExpression.Of<float>(Match.Relation(E1));
+        var target = TypeExpression.Of<float>(E1);
         var signature = new Signature(TypeExpression.Of<int>(Match.Plain), target);
         var bits = new ArchetypeBits(signature);
         var targetPattern = KeyBloom.Of(target.Raw);
@@ -231,9 +231,9 @@ public class MatchBitsTests
         var found = false;
         for (uint index = 1; index < 500_000 && !found; index++)
         {
-            if (index == E1.Index) continue;
+            if (index == E1.Value.Index) continue;
 
-            var candidate = TypeExpression.Of<float>(Match.Relation(TestEntity.Create(index)));
+            var candidate = TypeExpression.Of<float>(TestEntity.MatchFor(index));
             if (!targetPattern.MayContain(KeyBloom.Of(candidate.Raw))) continue;
 
             found = true;
