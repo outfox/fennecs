@@ -283,8 +283,14 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
         // DeferredOperation sends data as objects
         if (typeof(T).IsAssignableFrom(typeof(object)))
         {
-            var sysArray = GetStorage(type);
-            sysArray.Blit(value);
+            if (type.isWildcard)
+            {
+                foreach (var match in MatchReadable(type)) match.Blit(value);
+            }
+            else if (TryGetStorage(type, out var storage))
+            {
+                storage.Blit(value);
+            }
             return;
         }
 
@@ -491,7 +497,11 @@ public sealed partial class Archetype : IEnumerable<Entity>, IComparable<Archety
     /// </summary>
     internal void Compact()
     {
-        foreach (var storage in Storages) storage.Compact();
+        var moved = false;
+        foreach (var storage in Storages) moved |= storage.Compact();
+
+        // Suspended enumerators may still hold memory that went back to the pool.
+        if (moved) Invalidate();
     }
 
 

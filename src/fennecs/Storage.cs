@@ -57,7 +57,8 @@ internal interface IStorage
     /// <summary>
     /// Tries to downsize the storage to the smallest power of 2 that can contain all elements.
     /// </summary>
-    void Compact();
+    /// <returns>true if the elements moved to a new buffer, which invalidates memory handed out before</returns>
+    bool Compact();
 
     /// <summary>
     /// Moves all elements from this storage into destination.
@@ -238,15 +239,17 @@ internal class Storage<T> : IStorage
     /// <summary>
     /// Tries to downsize the storage to the smallest power of 2 that can contain all elements.
     /// </summary>
-    public void Compact()
+    /// <returns>true if the elements moved to a new buffer, which invalidates memory handed out before</returns>
+    public bool Compact()
     {
         var newSize = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(InitialCapacity, Count));
-        if (newSize == _data.Length) return; // nothing to do
+        if (newSize == _data.Length) return false; // nothing to do
 
         var previous = _data;
         _data = Pool.Rent(newSize);
         previous.AsSpan(0, Count).CopyTo(_data);
         Pool.Return(previous, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
+        return true;
     }
 
 

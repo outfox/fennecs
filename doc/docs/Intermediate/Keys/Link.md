@@ -90,6 +90,10 @@ Links go by **identity**: two objects are two different Links, even if they comp
 
 Strings are the exception. Equal text is the same Link, no matter which `string` instance it's in.
 
+::: warning :neofox_dizzy: Linked text stays in memory
+Every distinct text used as a Link is kept until the process exits, even if you only look it up with `Has` or in a Query. That's fine for a limited set of names. For an endless supply of generated strings (like unique IDs), link an object instead.
+:::
+
 ## Constraints
 
 ::: warning :neofox_dizzy: BEWARE of ==FRAGMENTATION==

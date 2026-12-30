@@ -106,6 +106,8 @@ singleton; multiple links of the same type per entity are allowed.
 
 Links go by object identity: equal but distinct objects (e.g. `record class`)
 are different links. Strings are the exception, equal text is the same link.
+Every distinct text used in a link or link lookup stays in memory until the
+process exits, so don't link endless generated strings (e.g. unique IDs).
 
 `Link.Any` ≡ `Match.Object`. The same fragmentation caution as relations
 applies. For a single shared blob without archetype grouping, a plain

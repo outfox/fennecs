@@ -593,6 +593,28 @@ public class ConsistencyTests
         int[] Values() => [subject.Ref<Likes>().Value, subject.Ref<Likes>(a).Value, subject.Ref<Likes>(b).Value];
     }
 
+
+    [Fact]
+    public void Blit_Object_Handles_Wildcards_And_Missing_Components()
+    {
+        using var world = new World();
+        var target = world.Spawn();
+        var both = world.Spawn().Add(new object()).Add(new object(), target);
+        var plain = world.Spawn().Add(new object());
+
+        var value = new object();
+        world.Query<object>(Match.Any).Stream().Blit(value);
+        Assert.Same(value, both.Ref<object>());
+        Assert.Same(value, both.Ref<object>(Match.Relation(target)));
+        Assert.Same(value, plain.Ref<object>());
+
+        // Not every matched Archetype has this relation.
+        var other = new object();
+        world.Query<object>().Stream().Blit(other, target);
+        Assert.Same(other, both.Ref<object>(Match.Relation(target)));
+        Assert.Same(value, plain.Ref<object>());
+    }
+
     #endregion
 
 
@@ -688,6 +710,38 @@ public class ConsistencyTests
         world.Template().Add(new Tag(3)).Spawn(20_000);
         for (var i = 0; i < 100; i++) world.Spawn();
         AssertConsistent(world);
+    }
+
+
+    private class Animal;
+
+    private class Fox : Animal;
+
+
+    [Theory]
+    [InlineData(1_000, false)] // room to shrink: the storage moves
+    [InlineData(0, true)]      // nothing to shrink: iteration may go on
+    public void GC_During_Enumeration_Never_Yields_Stale_Data(int surplus, bool completes)
+    {
+        using var world = new World();
+        var fox = new Fox();
+        for (var i = 0; i < 10 + surplus; i++) world.Spawn().Add(fox);
+        world.Query<Fox>().Compile().Truncate(10);
+
+        var visits = 0;
+        var exception = Record.Exception(() =>
+        {
+            foreach (var (_, animal) in world.Query<Animal>(Match.Family).Stream())
+            {
+                Assert.Same(fox, animal);
+                visits++;
+                world.GC();
+            }
+        });
+
+        Assert.Equal(completes ? 10 : 1, visits);
+        if (completes) Assert.Null(exception);
+        else Assert.IsType<InvalidOperationException>(exception);
     }
 
     #endregion

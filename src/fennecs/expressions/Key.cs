@@ -143,7 +143,8 @@ internal readonly record struct Key : IComparable<Key>
     {
         if (item is null) return 0;
 
-        // Equal strings are the same link, whether the runtime has interned them or not.
+        // Equal strings are the same link, whether the runtime has interned them or not. This keeps the text alive
+        // for good, because compiled Queries hold only the number and must match equal text later on.
         if (item is string text) item = string.Intern(text);
 
         return LinkIds.GetValue(item, static _ => new(Interlocked.Increment(ref _lastLinkId))).Value;
