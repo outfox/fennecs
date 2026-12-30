@@ -42,7 +42,7 @@ public sealed partial class Aspect : IEnumerable<Entity>
 
     private Meta[] _meta;
 
-    // "Identity" Archetype; all Entities that are members of this Aspect.
+    // Archetype for members of this Aspect that have only the EntityIndex column.
     internal readonly Archetype Root;
 
     private readonly List<Archetype> _archetypes = [];

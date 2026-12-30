@@ -126,7 +126,7 @@ namespace fennecs
         #endregion
 
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<<#= types #>> action)
         {
             AssertNotFamily();
@@ -144,7 +144,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, <#= types #>> action)
         {
             AssertNotFamily();
@@ -162,7 +162,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<<#= types #>> action)
         {
             AssertNotFamily();
@@ -180,7 +180,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, <#= types #>> action)
         {
             AssertNotFamily();

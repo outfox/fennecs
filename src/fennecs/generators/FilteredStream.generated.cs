@@ -287,7 +287,7 @@ namespace fennecs
                 static ((T included, T excluded, UniformComponentAction<T, C0> invoke) pair, ref C0 c0) => pair.invoke(pair.excluded, ref c0));
 
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<C0> action)
         {
             using var worldLock = World.Lock();
@@ -304,7 +304,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, C0> action)
         {
             using var worldLock = World.Lock();
@@ -321,7 +321,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<C0> action)
         {
             using var worldLock = World.Lock();
@@ -338,7 +338,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, C0> action)
         {
             using var worldLock = World.Lock();
@@ -1438,7 +1438,7 @@ namespace fennecs
                 static ((T included, T excluded, UniformComponentAction<T, C0, C1> invoke) pair, ref C0 c0, ref C1 c1) => pair.invoke(pair.excluded, ref c0, ref c1));
 
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<C0, C1> action)
         {
             using var worldLock = World.Lock();
@@ -1455,7 +1455,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, C0, C1> action)
         {
             using var worldLock = World.Lock();
@@ -1472,7 +1472,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<C0, C1> action)
         {
             using var worldLock = World.Lock();
@@ -1489,7 +1489,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, C0, C1> action)
         {
             using var worldLock = World.Lock();
@@ -2856,7 +2856,7 @@ namespace fennecs
                 static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2));
 
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<C0, C1, C2> action)
         {
             using var worldLock = World.Lock();
@@ -2873,7 +2873,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, C0, C1, C2> action)
         {
             using var worldLock = World.Lock();
@@ -2890,7 +2890,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<C0, C1, C2> action)
         {
             using var worldLock = World.Lock();
@@ -2907,7 +2907,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, C0, C1, C2> action)
         {
             using var worldLock = World.Lock();
@@ -4605,7 +4605,7 @@ namespace fennecs
                 static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2, ref c3));
 
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<C0, C1, C2, C3> action)
         {
             using var worldLock = World.Lock();
@@ -4622,7 +4622,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, C0, C1, C2, C3> action)
         {
             using var worldLock = World.Lock();
@@ -4639,7 +4639,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<C0, C1, C2, C3> action)
         {
             using var worldLock = World.Lock();
@@ -4656,7 +4656,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, C0, C1, C2, C3> action)
         {
             using var worldLock = World.Lock();
@@ -6749,7 +6749,7 @@ namespace fennecs
                 static ((T included, T excluded, UniformComponentAction<T, C0, C1, C2, C3, C4> invoke) pair, ref C0 c0, ref C1 c1, ref C2 c2, ref C3 c3, ref C4 c4) => pair.invoke(pair.excluded, ref c0, ref c1, ref c2, ref c3, ref c4));
 
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<C0, C1, C2, C3, C4> action)
         {
             using var worldLock = World.Lock();
@@ -6766,7 +6766,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, C0, C1, C2, C3, C4> action)
         {
             using var worldLock = World.Lock();
@@ -6783,7 +6783,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<C0, C1, C2, C3, C4> action)
         {
             using var worldLock = World.Lock();
@@ -6800,7 +6800,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, C0, C1, C2, C3, C4> action)
         {
             using var worldLock = World.Lock();

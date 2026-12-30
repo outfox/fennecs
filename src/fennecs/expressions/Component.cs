@@ -164,7 +164,7 @@ public readonly record struct Comp : IComparable<Comp>
 }
 
 /// <summary>
-/// Component Expression for Component types (of any kind). This is used as a more deliberate way to create and apss Component expressions around, for example for SIMD and Stream filters.
+/// Describes a Component type and its match expression for queries and Stream filters.
 /// </summary>
 /// <remarks>
 /// Variables of this type describe a Component, Relation, or Link, but not the actual values.
@@ -176,18 +176,12 @@ public readonly record struct Comp<T>(Match match = default)
     internal TypeExpression Expression => TypeExpression.Of<T>(match);
 
     /// <summary>
-    /// The size of this component for SIMD operations, in bytes.
-    /// If 0, the component is managed or not blittable, and cannot be used for SIMD.
-    /// </summary>
-    internal int SIMDsize => Expression.SIMDsize;
-
-    /// <summary>
     /// Component Expression for a type with a specific relation target (match expression).
     /// </summary>
     public static Comp<T> Matching(Match target) => new(target);
 
     /// <summary>
-    /// Plain component expression for a blittable type.
+    /// Matches a plain Component of type <typeparamref name="T"/>.
     /// </summary>
     public static Comp<T> Plain => new(default);
 

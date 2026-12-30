@@ -62,8 +62,8 @@ if (!entity)  // Same as: if (!entity.Alive)
 Entities use a **generational index** system (similar to a [Sparse Set](https://www.codeproject.com/Articles/859324/Fast-Implementations-of-Sparse-Sets-in-Cplusplus)):
 
 1. Each entity has an **index** (which slot it occupies)
-2. Each entity has a **generation** (how many times that slot has been reused)
-3. When despawned, the generation increments and the slot returns to the pool
+2. Each slot starts at **generation 1**
+3. Despawning increments the generation and returns the slot to the pool. If the generation would wrap to zero, the pool retires the slot.
 
 This means:
 - Entity IDs are always unique within a World's lifetime
@@ -71,6 +71,7 @@ This means:
 - Memory is reused efficiently
 
 ```cs
+using var world = new World(0); // No other slots waiting in the pool
 var first = world.Spawn();   // Index 1, Generation 1
 first.Despawn();
 

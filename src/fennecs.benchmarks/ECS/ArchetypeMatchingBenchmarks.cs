@@ -13,7 +13,7 @@ namespace Benchmark.ECS;
 /// reference reproducing the retired approach (wildcard-expanded ImmutableSortedSet set operations).
 ///
 /// The match loop is the per-call cost of FilteredStream.Includes and the per-creation cost of
-/// archetype/query matching, scaled by <see cref="Fragments"/> distinct Archetypes.
+/// archetype/query matching, scaled by <see cref="Fragments"/> distinct relation targets.
 /// </summary>
 [ShortRunJob]
 [MemoryDiagnoser]
@@ -27,7 +27,7 @@ public class ArchetypeMatchingBenchmarks
     // Cold relation, splinters one Archetype per distinct target.
     private record struct Grouping;
 
-    // Present on every 2nd Archetype: selectivity for the Has/Not filters.
+    // Tag every other entity to vary filter selectivity.
     private record struct Tagged;
 
     private class BaseThing;
@@ -85,16 +85,15 @@ public class ArchetypeMatchingBenchmarks
             .Has(TypeExpression.Of<Grouping>(Match.Entity))
             .Not(TypeExpression.Of<Tagged>(Match.Plain));
         _compositeBits = MaskBits.Of(composite);
-        _referenceHas = [TypeExpression.Of<Position>(Match.Plain), TypeExpression.Of<Grouping>(Match.Entity)];
-        _referenceNot = [TypeExpression.Of<Tagged>(Match.Plain)];
+        _referenceHas = [.. composite.HasTypes];
+        _referenceNot = [.. composite.NotTypes];
 
-        // Specific relation: exercises the keyed bloom (mass rejection) + precise confirm (one hit).
+        // One target can occur in multiple archetypes as components are added.
         using var specific = MaskPool.Rent()
             .Has(TypeExpression.Of<Position>(Match.Plain))
             .Has(TypeExpression.Of<Grouping>(Match.Relation(targets[0])));
         _specificBits = MaskBits.Of(specific);
-        _referenceSpecificHas =
-            [TypeExpression.Of<Position>(Match.Plain), TypeExpression.Of<Grouping>(Match.Relation(targets[0]))];
+        _referenceSpecificHas = [.. specific.HasTypes];
 
         // Inheritance-aware: no reference exists, the retired machinery could not express this.
         using var family = MaskPool.Rent().Has(TypeExpression.Of<BaseThing>(Match.Family));
@@ -114,33 +113,15 @@ public class ArchetypeMatchingBenchmarks
         foreach (var expression in signature)
         {
             builder.Add(expression);
-            var key = expression.Key;
+            builder.Add(new(expression.Kind, expression.TypeId, Key.Any));
+            if (!expression.isRelation) continue;
 
-            if (key == default)
-            {
-                builder.Add(expression.WithKey(Key.Any));
-            }
-            else if (key.IsObject)
-            {
-                builder.Add(expression.WithKey(Key.Any));
-                builder.Add(expression.WithKey(Key.Target));
-                builder.Add(expression.WithKey(Key.AnyObject));
-            }
-            else if (key.IsEntity)
-            {
-                builder.Add(expression.WithKey(Key.Any));
-                builder.Add(expression.WithKey(Key.Target));
-                builder.Add(expression.WithKey(Key.AnyEntity));
-            }
+            builder.Add(new(expression.Kind, expression.TypeId, Key.Target));
+            builder.Add(new(expression.Kind, expression.TypeId, expression.Key.IsObject ? Key.AnyObject : Key.AnyEntity));
         }
 
         return builder.ToImmutable();
     }
-
-
-    private static bool ReferenceMatches(ImmutableSortedSet<TypeExpression> expanded,
-        SortedSet<TypeExpression> has, SortedSet<TypeExpression> not) =>
-        !expanded.Overlaps(not) && expanded.IsSupersetOf(has);
 
 
     [Benchmark(Baseline = true)]
@@ -148,7 +129,7 @@ public class ArchetypeMatchingBenchmarks
     {
         var count = 0;
         foreach (var expanded in _expanded)
-            if (ReferenceMatches(expanded, _referenceHas, _referenceNot)) count++;
+            if (!expanded.Overlaps(_referenceNot) && expanded.IsSupersetOf(_referenceHas)) count++;
         return count;
     }
 

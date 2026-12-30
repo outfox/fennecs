@@ -26,7 +26,7 @@ internal enum SecondaryKind : byte
     /// <summary>Object Link target.</summary>
     Object = 0x4,
 
-    /// <summary>Reserved for future Family (hash-keyed) targets.</summary>
+    /// <summary>Wildcard for plain Components of the requested type or a derived type.</summary>
     Family = 0x8,
 
     /// <summary>Any non-plain target (relations and links).</summary>
@@ -131,12 +131,6 @@ internal readonly record struct Key : IComparable<Key>
         new(((ulong)SecondaryKind.Object << KindShift)
             | ((ulong)(ushort)LanguageType<T>.Id << SubShift)
             | (uint)(item?.GetHashCode() ?? 0));
-
-
-    /// <summary>
-    /// Extracts the Key of an Entity. (drops the Generation header)
-    /// </summary>
-    public static implicit operator Key(Entity entity) => entity.Key;
 
 
     #region Wildcards

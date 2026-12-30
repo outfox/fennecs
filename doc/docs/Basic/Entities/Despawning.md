@@ -31,7 +31,7 @@ When an entity is despawned:
 
 1. **All components are removed** - The entity's data is cleaned up
 2. **Relations are severed** - Any relations pointing *to* this entity from others are also removed
-3. **Identity is recycled** - The slot becomes available for new entities
+3. **The generation advances** - The slot can be reused unless its generation would wrap, in which case the slot is retired.
 4. **The handle becomes stale** - The `Entity` struct still exists, but `Alive` returns `false`
 
 ::: warning :neofox_owo: The Handle Lives On (But Shouldn't Be Used)

@@ -68,7 +68,7 @@ The [3-Body-Problem](/cookbook/staples/3Body.md) recipe and [N-Body-Problem](/ex
 
 ## Building a Query
 
-A match expression combines a `Match Type` and a `Target` (or `Identity`). Any number of expressions can be passed to the QueryBuilder to specify what to include and exclude.
+Each query term pairs a component type with a `Match`. For example, `.Has<Fox>()` requires a plain `Fox`, while `.Has<Friendship>(you)` requires a `Friendship` relation targeting `you`.
 
 ::: details :neofox_peek_owo: DARE TO PEEK: What an expressive smörgåsbord!
 #### Query Your Friends!

@@ -103,10 +103,10 @@ public partial class World : IDisposable, IEnumerable<Entity>, IAspect
     #region Entity Spawn, Liveness, and Despawn
 
     /// <summary>
-    /// Creates a new Identity in this World, and returns its Entity builder struct.
-    /// Reuses previously despawned Entities, whose Identities will differ in Generation after respawn. 
+    /// Spawns an Entity in this World. A reused index carries a new generation
+    /// so that handles to the previous Entity stay invalid.
     /// </summary>
-    /// <returns>an Entity to operate on</returns>
+    /// <returns>The new Entity handle.</returns>
     public Entity Spawn() => NewEntity(); //TODO: Check if semantically legal to spawn in Deferred mode.
 
 

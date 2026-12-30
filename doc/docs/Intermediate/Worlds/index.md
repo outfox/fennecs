@@ -161,7 +161,7 @@ using (var world = new World()) // a whole new world!
 }  // World is disposed at end of scope!
 ```
 ::: tip :neofox_nervous: DON'T PANIC
-You do not have to dispose worlds unless you want a clean slate. **fenn**ecs (or rather, the .NET Runtime) will clean up after itself when your program exits, and there can actually be an advantage to keeping a World around for the duration of your game or simulation - all your Queries are already compiled, most Archetypes exist, the IdentityPool is pre-allocated, etc., etc.
+Keep a World around for the duration of your game or simulation to reuse compiled Queries, Archetypes and the Entity pool. Dispose it when you're done. The process-wide registry holds up to 255 Worlds and keeps each one alive until you dispose it.
 :::
 
 

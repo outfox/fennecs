@@ -36,19 +36,9 @@ internal class LanguageType
 
     protected static readonly Lock RegistryLock = new();
 
-    // Side-table of TypeFlags, indexed by TypeId. (flags are type-derived, so they
-    // live here instead of inside the packed TypeExpression)
-    private static readonly TypeFlags[] FlagTable = new TypeFlags[AnyId + 1];
-
     // Side-table of base classes per TypeId, nearest first; null = none.
     // Feeds Match.Family (inheritance-aware) matching. Interfaces are not seeded (policy choice).
     private static readonly Type[]?[] AncestorTable = new Type[]?[AnyId + 1];
-
-
-    /// <summary>
-    /// The <see cref="TypeFlags"/> of the type registered with the given TypeId.
-    /// </summary>
-    internal static TypeFlags FlagsById(TypeID typeId) => FlagTable[typeId];
 
 
     /// <summary>
@@ -90,7 +80,6 @@ internal class LanguageType
             // Reserve the 1st ID for the entity column type present in every Archetype.
             // LanguageType<EntityIndex> adopts this reservation when constructed.
             Types[EntityId] = typeof(EntityIndex);
-            StoreFlags(EntityId, ComputeFlags<EntityIndex>());
             Ids[typeof(EntityIndex)] = EntityId;
             Counter = EntityId;
 
@@ -104,20 +93,6 @@ internal class LanguageType
     private struct Any;
 
     private struct None;
-
-
-    public static TypeFlags Flags(Type type) => FlagTable[Identify(type)];
-
-    public static TypeFlags FlagsOf<T>() => FlagTable[LanguageType<T>.Id];
-
-    protected static TypeFlags ComputeFlags<T>()
-    {
-        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) return default;
-
-        return TypeFlags.Unmanaged | ((TypeFlags)Unsafe.SizeOf<T>() & TypeFlags.SIMDSize);
-    }
-
-    protected static void StoreFlags(TypeID id, TypeFlags flags) => FlagTable[id] = flags;
 
 
     // Walks the base-class chain without registering ancestors as Components.
@@ -142,8 +117,6 @@ internal class LanguageType<T> : LanguageType
     // ReSharper disable once StaticMemberInGenericType (we indeed want this unique for each T)
     public static readonly TypeID Id;
 
-    public static readonly int Size = Unsafe.SizeOf<T>();
-
     static LanguageType()
     {
         lock (RegistryLock)
@@ -162,18 +135,10 @@ internal class LanguageType<T> : LanguageType
 
             Id = ++Counter;
             Types[Id] = typeof(T);
-            StoreFlags(Id, ComputeFlags<T>());
             StoreAncestors(Id, typeof(T));
 
             // Runtime lookups may build an archetype immediately after seeing the ID.
             Ids[typeof(T)] = Id;
         }
     }
-}
-
-[Flags]
-internal enum TypeFlags : ushort
-{
-    SIMDSize = 0b0000111111111111,
-    Unmanaged = 0b1000000000000000, // top bit.
 }

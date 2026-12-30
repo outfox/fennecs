@@ -139,11 +139,11 @@ public class WorldRegistryTests
         var foreign = world2.Spawn();
         Assert.Contains("another World", world1.DescribeDead(foreign));
 
-        var neverSpawned = new Entity(world1.Tag, 9001, 1);
+        var neverSpawned = TestEntity.Create(9001, world1.Tag);
         Assert.Contains("never spawned", world1.DescribeDead(neverSpawned));
 
         var real = world1.Spawn();
-        var forged = new Entity(world1.Tag, real.Index, (ushort)(real.Generation + 1));
+        var forged = TestEntity.Create(real.Index, world1.Tag, (ushort)(real.Generation + 1));
         Assert.Contains("does not exist yet", world1.DescribeDead(forged));
 
         // Fall-through: diagnosing a handle that is, in fact, alive.

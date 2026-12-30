@@ -4,8 +4,8 @@ namespace fennecs.tests;
 
 public class MatchBitsTests
 {
-    private static readonly Entity E1 = new(1, 123, 1);
-    private static readonly Entity E2 = new(1, 456, 1);
+    private static readonly Entity E1 = TestEntity.Create(123);
+    private static readonly Entity E2 = TestEntity.Create(456);
 
     // Archetype content: one plain, one Entity relation, one Object Link.
     private static Signature ArchetypeSignature => new(
@@ -231,9 +231,9 @@ public class MatchBitsTests
         var found = false;
         for (uint index = 1; index < 500_000 && !found; index++)
         {
-            if (index == 123) continue;
+            if (index == E1.Index) continue;
 
-            var candidate = TypeExpression.Of<float>(Match.Relation(new Entity(1, index, 1)));
+            var candidate = TypeExpression.Of<float>(Match.Relation(TestEntity.Create(index)));
             if (!targetPattern.MayContain(KeyBloom.Of(candidate.Raw))) continue;
 
             found = true;

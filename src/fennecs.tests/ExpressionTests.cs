@@ -142,36 +142,6 @@ public static class ExpressionTests
         Assert.False(matchObject.Matches(compObjectWrong));
     }
 
-    // The wildcard-equivalence semantics formerly tested via TypeExpression.Expand() are now
-    // covered pairwise by MatchBitsTests' truth-table and agreement tests.
-
-    [Fact]
-    public static void ManagedFlagIsAccurate()
-    {
-        var comp1 = Comp<int>.Plain;
-        var comp2 = Comp<int>.Matching(Match.Any);
-        Assert.True(comp1.Expression.isUnmanaged);
-
-        Assert.True(comp2.Expression.isUnmanaged);
-
-        var comp3 = Comp<string>.Plain;
-        Assert.False(comp3.Expression.isUnmanaged);
-    }
-
-
-    [Fact]
-    public static void SIMDsizeIsAccurate()
-    {
-        var comp1 = Comp<int>.Plain;
-        var comp2 = Comp<int>.Matching(Match.Any);
-
-        Assert.Equal(4, comp1.SIMDsize);
-        Assert.Equal(4, comp2.SIMDsize);
-
-        var comp3 = Comp<string>.Plain;
-        Assert.Equal(0, comp3.SIMDsize);
-    }
-
     [Fact]
     public static void Comp_Virtual()
     {

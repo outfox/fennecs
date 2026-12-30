@@ -178,7 +178,7 @@ namespace fennecs
 <# var filtered = true; #>
 <#@ include file="OrderedRunners.ttinclude" #>
         #region For
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:For"]/*'/>
         public void For(ComponentAction<<#= types #>> action)
         {
             using var worldLock = World.Lock();
@@ -195,7 +195,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForU"]/*'/>
         public void For<U>(U uniform, UniformComponentAction<U, <#= types #>> action)
         {
             using var worldLock = World.Lock();
@@ -212,7 +212,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForE"]/*'/>
         public void For(EntityComponentAction<<#= types #>> action)
         {
             using var worldLock = World.Lock();
@@ -229,7 +229,7 @@ namespace fennecs
             }
         }
 
-        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]'/>
+        /// <include file='../XMLdoc.xml' path='members/member[@name="T:ForEU"]/*'/>
         public void For<U>(U uniform, UniformEntityComponentAction<U, <#= types #>> action)
         {
             using var worldLock = World.Lock();

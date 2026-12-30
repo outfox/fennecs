@@ -19,16 +19,11 @@ namespace fennecs;
 /// <para>If the Key is <see cref="fennecs.Key.Any"/>, the expression is a Wildcard matching any target, INCLUDING Plain.</para>
 /// <para>If the Key is <see cref="fennecs.Key.Target"/>, the expression is a Wildcard matching relations and links, EXCEPT Plain.</para>
 /// <para>If the Key is <see cref="fennecs.Key.AnyEntity"/> / <see cref="fennecs.Key.AnyObject"/>, the expression is a Wildcard matching ONLY Entity relations / Object links.</para>
+/// <para><see cref="fennecs.Key.Family"/> matches plain Components of the requested type or a derived type.</para>
 /// </remarks>
 internal readonly record struct TypeExpression : IComparable<TypeExpression>
 {
     private readonly ulong _value;
-
-    /// <summary>PrimaryKind + TypeId — the bits that must be equal for two expressions to describe the same Component type.</summary>
-    private const ulong TypeHeaderMask = Key.HeaderMask;
-
-
-    internal TypeExpression(ulong value) => _value = value;
 
     internal TypeExpression(PrimaryKind kind, TypeID typeId, Key key)
     {
@@ -67,10 +62,6 @@ internal readonly record struct TypeExpression : IComparable<TypeExpression>
     /// </summary>
     public bool isWildcard => Key.IsWildcard;
 
-    internal bool isUnmanaged => LanguageType.FlagsById(TypeId).HasFlag(TypeFlags.Unmanaged);
-
-    internal int SIMDsize => (int)(LanguageType.FlagsById(TypeId) & TypeFlags.SIMDSize);
-
     /// <summary>
     /// Get the backing Component type that this <see cref="TypeExpression"/> represents.
     /// </summary>
@@ -78,34 +69,17 @@ internal readonly record struct TypeExpression : IComparable<TypeExpression>
 
 
     /// <summary>
-    /// Match against another TypeExpression; used for Query Matching.
-    /// Examines the Type and Key fields of either and decides whether the other TypeExpression is a match.
+    /// Tests whether this pattern accepts <paramref name="other"/>. The comparison is directional.
+    /// For example, an Entity wildcard accepts a specific relation of the same type.
+    /// That relation accepts only its exact target.
     /// </summary>
-    /// <remarks>
-    /// <para>
-    /// ⚠️ This comparison is non-commutative; the order of the operands matters!
-    /// </para>
-    /// <para>
-    /// You must handle matching the commuted case(s) in your code if needed.
-    /// </para>
-    /// </remarks>
-    /// <example>
-    /// <para>
-    /// Non-Commutative: <br/><c>Match.Plain</c> doesn't match Wildcard <c>Match.Any</c>, but <c>Match.Any</c> <i><b>does</b> match</i> <c>Match.Plain</c>.
-    /// </para>
-    /// <para>
-    /// Pseudo-Commutative: <br/>A specific Entity key matches itself, as well as the Wildcards <c>Match.Target</c>, <c>Match.Entity</c>, and <c>Match.Any</c>. Vice versa, it is also matched by all of them!
-    /// </para>
-    /// </example>
-    /// <param name="other">another type expression</param>
-    /// <returns>true if the other expression is matched by this expression</returns>
     public bool Matches(TypeExpression other)
     {
         if (Key == Key.Family)
             return other.Key == default && Kind == other.Kind && LanguageType.IsInFamily(TypeId, other.TypeId);
 
         // Reject if Types (or storage kinds) are incompatible.
-        if ((_value & TypeHeaderMask) != (other._value & TypeHeaderMask)) return false;
+        if ((_value & Key.HeaderMask) != (other._value & Key.HeaderMask)) return false;
 
         var key = Key;
         var otherKey = other.Key;
@@ -144,10 +118,6 @@ internal readonly record struct TypeExpression : IComparable<TypeExpression>
 
     /// <summary>
     /// Creates a new <see cref="TypeExpression"/> for a given Component type and Match term.
-    /// This may express a plain Component if <paramref name="match"/> is <see cref="fennecs.Match.Plain"/>,
-    /// a relation if it targets a specific Entity or Object, or a Wildcard expression for
-    /// <see cref="fennecs.Match.Any"/>, <see cref="fennecs.Match.Target"/>, <see cref="fennecs.Match.Entity"/>,
-    /// or <see cref="fennecs.Match.Object"/>.
     /// </summary>
     /// <typeparam name="T">The backing type for which to generate the expression.</typeparam>
     /// <param name="match">The Match term, with a default of <see cref="fennecs.Match.Plain"/>, specifically NO target.</param>
@@ -167,11 +137,6 @@ internal readonly record struct TypeExpression : IComparable<TypeExpression>
         if (isWildcard || isRelation) return $"<{LanguageType.Resolve(TypeId)}> >> {Match}";
         return $"<{LanguageType.Resolve(TypeId)}>";
     }
-
-    /// <summary>
-    /// Replaces the Key of this expression, keeping its type header.
-    /// </summary>
-    internal TypeExpression WithKey(Key key) => new((_value & TypeHeaderMask) | key.Value);
 
     /// <inheritdoc />
     public int CompareTo(TypeExpression other) => _value.CompareTo(other._value);

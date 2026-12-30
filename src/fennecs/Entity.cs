@@ -57,15 +57,6 @@ public readonly record struct Entity : IAddRemove<Entity>, IHasTyped, IAddRemove
 
 
     /// <summary>
-    /// Mints an Entity value from its constituents.
-    /// </summary>
-    internal Entity(byte worldTag, uint index, ushort generation)
-        : this(((ulong)generation << Key.GenShift) | KindBits | ((ulong)worldTag << Key.WorldShift) | index)
-    {
-    }
-
-
-    /// <summary>
     /// The index of this Entity in its World. (unique among living Entities of that World)
     /// </summary>
     internal uint Index => (uint)Value;

@@ -8,9 +8,9 @@ public class EntityEqualityTests
     public void Entity_Is_Comparable()
     {
         using var world = new World();
-        var entity1 = new Entity(1, 1, 1);
-        var entity2 = new Entity(1, 2, 1);
-        var entity3 = new Entity(1, 3, 1);
+        var entity1 = world.Spawn();
+        var entity2 = world.Spawn();
+        var entity3 = world.Spawn();
 
         Assert.True(entity1.CompareTo(entity2) < 0);
         Assert.True(entity2.CompareTo(entity3) < 0);
@@ -33,7 +33,9 @@ public class EntityEqualityTests
     {
         using var world = new World();
         var entity1 = world.Spawn();
-        var entity3 = new Entity((byte)(entity1.WorldTag + 1), entity1.Index, entity1.Generation);
+        using var otherWorld = new World();
+        var entity3 = otherWorld.Spawn();
+        Assert.Equal(entity1.Index, entity3.Index);
         Assert.NotEqual(entity1, entity3);
         Assert.True(entity1 != entity3);
         Assert.True(entity3 != entity1);
@@ -56,7 +58,9 @@ public class EntityEqualityTests
         using var world1 = new World();
         using var world2 = new World();
         var entity1 = world2.Spawn();
-        var entity2 = new Entity(world1.Tag, 2, 1);
+        world1.Spawn();
+        var entity2 = world1.Spawn();
+        Assert.NotEqual(entity1.Index, entity2.Index);
         Assert.NotEqual(entity1, entity2);
         Assert.True(entity1 != entity2);
         Assert.True(entity2 != entity1);
