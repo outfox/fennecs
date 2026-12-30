@@ -1,16 +1,79 @@
+using static fennecs.tests.FamilyComponents;
+
 namespace fennecs.tests;
+
+internal static class FamilyComponents
+{
+    internal class Animal;
+    internal class Fox : Animal;
+    internal class Fennec : Fox;
+    internal class Rock;
+}
+
 
 public class FamilyMatchTests
 {
-    private class Animal;
-
-    private class Fox : Animal;
-
-    private class Fennec : Fox;
-
-    private class Rock;
-
     private struct Pebble;
+
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Colliding_Family_And_Relation_Queries_Cache_And_Dispose_Independently(bool familyFirst)
+    {
+        using var world = new World();
+        // The entity index cancels the differing key kind and world tag in the packed hash.
+        var index = (Match.Family.GetHashCode() ^ Match.Entity.GetHashCode()) | world.Tag;
+        Assert.InRange(index, 1, ushort.MaxValue);
+        Entity target = default;
+        for (var i = 0; i < index; i++) target = world.Spawn();
+        var relation = Match.Relation(target);
+        var plain = world.Spawn().Add(new Fox());
+        var related = world.Spawn().Add(new Animal(), target);
+
+        using var first = world.Query<Animal>(familyFirst ? Match.Family : relation);
+        using var second = world.Query<Animal>(familyFirst ? relation : Match.Family);
+        var a = first.Compile();
+        var b = second.Compile();
+        Assert.Equal(a.Mask.GetHashCode(), b.Mask.GetHashCode());
+        Assert.NotSame(a, b);
+        Assert.Equal(plain, Assert.Single(familyFirst ? a : b));
+        Assert.Equal(related, Assert.Single(familyFirst ? b : a));
+
+        Assert.Same(a, first.Compile());
+        a.Dispose();
+        Assert.Same(b, second.Compile());
+        Assert.NotSame(a, first.Compile());
+    }
+
+
+    private sealed class NewFox<T> : Fox;
+
+
+    [Fact]
+    public void Concurrent_First_Use_Publishes_Complete_Family_Metadata()
+    {
+        static void Check<T>(bool typed)
+        {
+            using var world = new World(1);
+            var entity = world.Spawn();
+            if (typed) entity.Add(new NewFox<T>());
+            else entity.Set(new NewFox<T>());
+
+            using var builder = world.Query<Animal>(Match.Family);
+            Assert.Equal(entity, Assert.Single(builder.Compile()));
+            Assert.True(entity.Has<Fox>(Match.Family));
+            Assert.Equal(LanguageType<NewFox<T>>.Id, LanguageType.Identify(typeof(NewFox<T>)));
+        }
+
+        Parallel.For(0, 8, i =>
+        {
+            Check<int>(i % 2 == 0);
+            Check<float>(i % 2 != 0);
+            Check<string>(i % 2 == 0);
+            Check<bool>(i % 2 != 0);
+        });
+    }
 
 
     [Fact]

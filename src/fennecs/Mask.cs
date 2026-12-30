@@ -10,6 +10,13 @@ internal sealed class Mask : IDisposable
     internal readonly SortedSet<TypeExpression> NotTypes = [];
     internal readonly SortedSet<TypeExpression> AnyTypes = [];
 
+    // Only the query cache compares contents. Pooled masks keep reference identity elsewhere.
+    internal static readonly IEqualityComparer<Mask> QueryComparer = EqualityComparer<Mask>.Create(
+        static (a, b) => ReferenceEquals(a, b) || a is not null && b is not null
+            && a.HasTypes.SetEquals(b.HasTypes) && a.NotTypes.SetEquals(b.NotTypes) && a.AnyTypes.SetEquals(b.AnyTypes),
+        static mask => mask.GetHashCode());
+
+
     public bool SafeForAddition(TypeExpression addition)
     {
         foreach (var excluded in NotTypes)

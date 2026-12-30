@@ -1,4 +1,5 @@
 global using TypeID = short;
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
@@ -24,13 +25,14 @@ internal class LanguageType
     internal const TypeID AnyId = 0xFFF;
 
 
-    protected internal static Type Resolve(TypeID typeId) => Types[typeId];
+    protected internal static Type Resolve(TypeID typeId) =>
+        Types[typeId] ?? throw new KeyNotFoundException($"Unregistered TypeID {typeId}.");
 
     // Shared ID counter
     protected static TypeID Counter;
 
-    protected static readonly Dictionary<TypeID, Type> Types = new();
-    protected static readonly Dictionary<Type, TypeID> Ids = new();
+    protected static readonly Type?[] Types = new Type?[AnyId + 1];
+    protected static readonly ConcurrentDictionary<Type, TypeID> Ids = new();
 
     protected static readonly Lock RegistryLock = new();
 
@@ -69,19 +71,11 @@ internal class LanguageType
 
     protected internal static TypeID Identify(Type type)
     {
-        // Query the registry directly for a fast response.
         if (Ids.TryGetValue(type, out var id)) return id;
 
-        lock (RegistryLock)
-        {
-            // Construct LanguageType<T>, invoking its static constructor.
-            Type[] typeArgs = [type];
-            var constructed = typeof(LanguageType<>).MakeGenericType(typeArgs);
-            constructed.TypeInitializer!.Invoke(null, null);
-
-            // Constructor should have added the type to the registry.
-            return Ids[type];
-        }
+        // Never hold RegistryLock while waiting for a generic initializer that takes it.
+        RuntimeHelpers.RunClassConstructor(typeof(LanguageType<>).MakeGenericType(type).TypeHandle);
+        return Ids[type];
     }
 
 
@@ -96,6 +90,7 @@ internal class LanguageType
             // Reserve the 1st ID for the entity column type present in every Archetype.
             // LanguageType<EntityIndex> adopts this reservation when constructed.
             Types[EntityId] = typeof(EntityIndex);
+            StoreFlags(EntityId, ComputeFlags<EntityIndex>());
             Ids[typeof(EntityIndex)] = EntityId;
             Counter = EntityId;
 
@@ -157,21 +152,21 @@ internal class LanguageType<T> : LanguageType
             {
                 // Adopt a reserved registration (e.g. the entity column type).
                 Id = reserved;
+                return;
             }
-            else
+
+            if (Counter >= MaxTypeId)
             {
-                if (Counter >= MaxTypeId)
-                {
-                    throw new InvalidOperationException($"TypeID space exhausted: no more than {MaxTypeId - 1} distinct Component types can be registered per process.");
-                }
-
-                Id = ++Counter;
-                Types.Add(Id, typeof(T));
-                Ids.Add(typeof(T), Id);
+                throw new InvalidOperationException($"TypeID space exhausted: no more than {MaxTypeId - 1} distinct Component types can be registered per process.");
             }
 
+            Id = ++Counter;
+            Types[Id] = typeof(T);
             StoreFlags(Id, ComputeFlags<T>());
             StoreAncestors(Id, typeof(T));
+
+            // Runtime lookups may build an archetype immediately after seeing the ID.
+            Ids[typeof(T)] = Id;
         }
     }
 }

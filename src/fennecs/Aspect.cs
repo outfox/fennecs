@@ -48,7 +48,7 @@ public sealed partial class Aspect : IEnumerable<Entity>
     private readonly List<Archetype> _archetypes = [];
 
     private readonly HashSet<Query> _queries = [];
-    private readonly Dictionary<int, Query> _queryCache = new();
+    private readonly Dictionary<Mask, Query> _queryCache = new(Mask.QueryComparer);
 
     // The Type Graph that maps Signatures to Archetypes.
     private readonly Dictionary<Signature, Archetype> _typeGraph = new();
@@ -329,8 +329,7 @@ public sealed partial class Aspect : IEnumerable<Entity>
 
     internal Query CompileQuery(Mask mask)
     {
-        var key = mask.GetHashCode();
-        if (_queryCache.TryGetValue(key, out var query)) return query;
+        if (_queryCache.TryGetValue(mask, out var query)) return query;
 
         var copy = mask.Clone();
         try
@@ -347,7 +346,7 @@ public sealed partial class Aspect : IEnumerable<Entity>
             query = new(this, copy, maskBits, matchingTables);
 
             _queries.Add(query);
-            _queryCache.Add(key, query);
+            _queryCache.Add(copy, query);
             return query;
         }
         catch
@@ -361,7 +360,7 @@ public sealed partial class Aspect : IEnumerable<Entity>
     internal void RemoveQuery(Query query)
     {
         _queries.Remove(query);
-        _queryCache.Remove(query.Mask.GetHashCode());
+        _queryCache.Remove(query.Mask);
     }
 
     #endregion
