@@ -1,21 +1,59 @@
 const { execFileSync } = require("node:child_process");
-const SUPPRESS_EMBEDS = 1 << 2;
+const { setTimeout: delay } = require("node:timers/promises");
 
-function discordMessage(tag, notes) {
-    const heading = `# fennecs ${tag.replace(/^v/, "")}`;
-    const content = `${heading}\n\n${notes}`;
-    const payload = { content: heading, allowed_mentions: { parse: [] } };
-    const form = new FormData();
-    if (content.length <= 2000) {
-        payload.content = content;
-        payload.flags = SUPPRESS_EMBEDS;
-    } else if (notes.length <= 4096) {
-        payload.embeds = [{ description: notes }];
-    } else {
-        form.append("files[0]", new Blob([notes], { type: "text/markdown" }), "release-notes.md");
+const SUPPRESS_EMBEDS = 1 << 2;
+const LIMIT = 2000;
+
+function discordMessages(tag, notes) {
+    const heading = `# New Version ${tag.replace(/^v/, "")}`;
+    let text = `${heading}\n\n${notes.trim().replace(/\r\n/g, "\n")}`;
+    const messages = [];
+    while (text.length > LIMIT) {
+        // Keep sections together when possible. Fall back to paragraphs, lines and words.
+        let end = ["\n## ", "\n\n", "\n", " "]
+            .map(separator => text.lastIndexOf(separator, LIMIT))
+            .find(index => index >= LIMIT / 2) ?? LIMIT;
+
+        // Discord parses Markdown separately in each message.
+        const fences = [...text.slice(0, end).matchAll(/^```[\w+.#-]{0,32} *$/gm)];
+        let suffix = "", prefix = "";
+        if (fences.length % 2) {
+            const opening = fences.at(-1);
+            if (opening.index > 0) {
+                end = opening.index;
+            } else {
+                suffix = "\n```";
+                prefix = opening[0].trimEnd() + "\n";
+                const available = LIMIT - suffix.length;
+                const lineEnd = text.lastIndexOf("\n", available);
+                end = lineEnd > prefix.length ? lineEnd : available;
+            }
+        }
+        if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
+        const part = text.slice(0, end).trimEnd();
+        if (part) messages.push(part + suffix);
+        text = prefix + text.slice(end).replace(/^\n+/, "");
     }
-    form.set("payload_json", JSON.stringify(payload));
-    return form;
+    if (text) messages.push(text);
+    return messages.map(content => ({ content, flags: SUPPRESS_EMBEDS, allowed_mentions: { parse: [] } }));
+}
+
+async function post(webhook, tag, message) {
+    const request = {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(message),
+        redirect: "error",
+    };
+    for (let attempt = 0; ; attempt++) {
+        const response = await fetch(webhook, request);
+        if (response.ok) return;
+        if (response.status !== 429 || attempt >= 3) {
+            throw new Error(`Discord rejected ${tag} (HTTP ${response.status})`);
+        }
+        const { retry_after } = await response.json();
+        await delay(Math.ceil(retry_after * 1000));
+    }
 }
 
 async function main() {
@@ -31,16 +69,15 @@ async function main() {
         ]);
         const { body } = JSON.parse(release);
         if (!body?.trim()) throw new Error(`${tag} has no release notes`);
-        messages.set(tag, discordMessage(tag, body));
+        messages.set(tag, discordMessages(tag, body));
     }
-    for (const [tag, body] of messages) {
+    for (const [tag, parts] of messages) {
         console.log(`Posting ${tag}`);
-        const response = await fetch(webhook, { method: "POST", body, redirect: "error" });
-        if (!response.ok) throw new Error(`Discord rejected ${tag} (HTTP ${response.status})`);
+        for (const part of parts) await post(webhook, tag, part);
     }
 }
 
-module.exports = { discordMessage };
+module.exports = { discordMessages };
 if (require.main === module) {
     main().catch(error => {
         console.error(error.message);
