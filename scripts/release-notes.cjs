@@ -1,4 +1,5 @@
 const { execFileSync } = require("node:child_process");
+const SUPPRESS_EMBEDS = 1 << 2;
 
 function discordMessage(tag, notes) {
     const heading = `# fennecs ${tag.replace(/^v/, "")}`;
@@ -7,6 +8,7 @@ function discordMessage(tag, notes) {
     const form = new FormData();
     if (content.length <= 2000) {
         payload.content = content;
+        payload.flags = SUPPRESS_EMBEDS;
     } else if (notes.length <= 4096) {
         payload.embeds = [{ description: notes }];
     } else {
