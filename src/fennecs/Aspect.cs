@@ -42,19 +42,20 @@ public sealed partial class Aspect : IEnumerable<Entity>
 
     private Meta[] _meta;
 
-    // "Identity" Archetype; all Entities that are members of this Aspect.
+    // Archetype for members of this Aspect that have only the EntityIndex column.
     internal readonly Archetype Root;
 
     private readonly List<Archetype> _archetypes = [];
 
     private readonly HashSet<Query> _queries = [];
-    private readonly Dictionary<int, Query> _queryCache = new();
+    private readonly Dictionary<Mask, Query> _queryCache = new(Mask.QueryComparer);
 
     // The Type Graph that maps Signatures to Archetypes.
     private readonly Dictionary<Signature, Archetype> _typeGraph = new();
 
-    private readonly Dictionary<TypeExpression, List<Archetype>> _tablesByType = new();
-    private readonly Dictionary<Key, HashSet<TypeExpression>> _typesByRelationTarget = new();
+    // Archetypes with at least one relation to the given Entity Key, for cleanup when that Entity despawns.
+    // Entries live as long as their Archetypes: a recycled index makes an emptied Archetype relevant again.
+    private readonly Dictionary<Key, List<Archetype>> _archetypesByTarget = new();
 
     #endregion
 
@@ -112,6 +113,11 @@ public sealed partial class Aspect : IEnumerable<Entity>
     internal bool Contains(Entity entity) => entity.Index < (uint)_meta.Length && _meta[entity.Index].Archetype is not null;
 
 
+    /// <inheritdoc cref="Contains(Entity)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool Contains(Key target) => target.Index < (uint)_meta.Length && _meta[target.Index].Archetype is not null;
+
+
     internal void EnsureCapacity(int capacity)
     {
         if (capacity <= _meta.Length) return;
@@ -138,53 +144,39 @@ public sealed partial class Aspect : IEnumerable<Entity>
     {
         if (Contains(entity))
         {
-            ref var meta = ref _meta[entity.Index];
-
-            var table = meta.Archetype;
-            table.Delete(meta.Row);
-
-            DespawnDependencies(entity);
-
-            // Patch Meta
+            var (table, row) = _meta[entity.Index];
+            table.Delete(row);
             _meta[entity.Index] = default;
         }
-        else
-        {
-            DespawnDependencies(entity);
-        }
+
+        DespawnDependencies(entity);
     }
 
 
     /// <summary>
     /// Cleans up Relations targeting the Entity and clears its Meta.
     /// The Entity's rows must have already been removed from this Aspect's Archetypes.
-    /// (used by <see cref="fennecs.World.Recycle"/> for Archetype.Truncate)
+    /// (used by <see cref="fennecs.World.Recycle"/> for bulk despawns)
     /// </summary>
     internal void Forget(Entity entity)
     {
-        DespawnDependencies(entity);
         _meta[entity.Index] = default;
+        DespawnDependencies(entity);
     }
 
 
+    // Requires the Entity's own row to be gone already. It may have shared an Archetype with others that relate to it.
     private void DespawnDependencies(Entity entity)
     {
-        // Find entity-entity relation reverse lookup (if applicable)
-        if (!_typesByRelationTarget.TryGetValue(entity.Key, out var types)) return;
+        var target = entity.Key;
+        if (!_archetypesByTarget.TryGetValue(target, out var archetypes)) return;
 
-        // Collect Archetypes that have any of these relations
-        var toMigrate = _archetypes.Where(a => a.Signature.Matches(types)).ToList();
-
-        // Do not change the home archetype of the entity (relating to Entities having a relation with themselves)
-        var homeArchetype = entity.Index < (uint)_meta.Length ? _meta[entity.Index].Archetype : null;
-
-        // And migrate them to a new Archetype without the relation
-        foreach (var archetype in toMigrate)
+        // No destination has a relation to this target, so this list stays unchanged while we migrate.
+        foreach (var archetype in archetypes)
         {
-            if (archetype == homeArchetype) continue;
-            if (archetype.Count <= 0) continue;
+            if (archetype.IsEmpty) continue;
 
-            var signatureWithoutTarget = archetype.Signature.Except(types);
+            var signatureWithoutTarget = archetype.Signature.Except(archetype.Signature.Where(type => type.Key == target));
 
             // Lazy membership: losing their last owned Components evicts the Entities from this Aspect.
             if (!IsMain && signatureWithoutTarget.Count == 1)
@@ -193,12 +185,8 @@ public sealed partial class Aspect : IEnumerable<Entity>
                 continue;
             }
 
-            var destination = GetArchetype(signatureWithoutTarget);
-            archetype.Migrate(destination);
+            archetype.Migrate(GetArchetype(signatureWithoutTarget));
         }
-
-        // No longer tracking this Entity
-        _typesByRelationTarget.Remove(entity.Key);
     }
 
 
@@ -233,7 +221,7 @@ public sealed partial class Aspect : IEnumerable<Entity>
         // identifies them just by their Signature root. (?)
         foreach (var query in _queries)
         {
-            if (table.Matches(query.Mask))
+            if (table.Matches(query.MaskBits))
             {
                 query.TrackArchetype(table);
             }
@@ -244,23 +232,12 @@ public sealed partial class Aspect : IEnumerable<Entity>
             // Ownership of a type freezes once it is materialized anywhere in the World.
             World.MarkMaterialized(type);
 
-            if (!_tablesByType.TryGetValue(type, out var tableList))
-            {
-                tableList = new(capacity: 16);
-                _tablesByType[type] = tableList;
-            }
+            if (!type.Key.IsEntity) continue;
 
-            tableList.Add(table);
+            if (!_archetypesByTarget.TryGetValue(type.Key, out var related)) _archetypesByTarget[type.Key] = related = [];
 
-            if (!type.isRelation) continue;
-
-            if (!_typesByRelationTarget.TryGetValue(type.Relation, out var typeSet))
-            {
-                typeSet = [];
-                _typesByRelationTarget[type.Relation] = typeSet;
-            }
-
-            typeSet.Add(type);
+            // An Archetype can have several relations to the same target.
+            if (related.Count == 0 || related[^1] != table) related.Add(table);
         }
 
         _typeGraph.Add(types, table);
@@ -269,17 +246,42 @@ public sealed partial class Aspect : IEnumerable<Entity>
 
 
     /// <summary>
-    /// Disposes of empty Archetypes in this Aspect. (see <see cref="fennecs.World.GC"/>)
+    /// Runs the given Garbage Collection strategies on this Aspect. (see <see cref="fennecs.World.GC"/>)
     /// </summary>
-    internal void GC()
+    internal void GC(World.GCAction actions)
     {
-        foreach (var archetype in _archetypes.ToArray())
-        {
-            // The Root archetype is structural (entities join into it) and must never be disposed.
-            if (archetype == Root) continue;
+        var disposeAll = actions.HasFlag(World.GCAction.DisposeEmptyArchetypes);
+        var disposeRelations = actions.HasFlag(World.GCAction.DisposeEmptyRelationArchetypes);
+        var compact = actions.HasFlag(World.GCAction.CompactStagnantArchetypes);
 
-            if (archetype.IsEmpty) DisposeArchetype(archetype);
+        // Backwards, because disposal removes the current Archetype from the list.
+        for (var i = _archetypes.Count - 1; i >= 0; i--)
+        {
+            var archetype = _archetypes[i];
+
+            // The Root archetype is structural (entities join into it) and must never be disposed.
+            if (archetype != Root && archetype.IsEmpty
+                && (disposeAll || disposeRelations && archetype.Signature.Any(type => type.isRelation)))
+            {
+                DisposeArchetype(archetype);
+                continue;
+            }
+
+            if (compact) archetype.Compact();
         }
+
+        if (actions.HasFlag(World.GCAction.CompactMeta)) CompactMeta();
+    }
+
+
+    // Trims the unoccupied tail of the Meta table. It grows back on demand.
+    private void CompactMeta()
+    {
+        var used = _meta.Length;
+        while (used > 1 && _meta[used - 1].Archetype is null) used--;
+
+        var size = (int)BitOperations.RoundUpToPowerOf2((uint)used);
+        if (size < _meta.Length) Array.Resize(ref _meta, size);
     }
 
 
@@ -292,9 +294,10 @@ public sealed partial class Aspect : IEnumerable<Entity>
 
         foreach (var type in archetype.Signature)
         {
-            // Same here, if all Archetypes with a Type are gone, we can clear the entry.
-            _tablesByType[type].Remove(archetype);
-            if (_tablesByType[type].Count == 0) _tablesByType.Remove(type);
+            if (!type.Key.IsEntity || !_archetypesByTarget.TryGetValue(type.Key, out var related)) continue;
+
+            related.Remove(archetype);
+            if (related.Count == 0) _archetypesByTarget.Remove(type.Key);
         }
 
         foreach (var query in _queries)
@@ -316,45 +319,51 @@ public sealed partial class Aspect : IEnumerable<Entity>
     internal int ArchetypeCount => _archetypes.Count;
 
 
-    internal Query CompileQuery(Mask mask)
+    internal void AssertOwned(TypeExpression type)
     {
-        // Return cached query if available.
-        if (_queryCache.TryGetValue(mask.GetHashCode(), out var query)) return query;
-
-        // A Query matches Archetypes of exactly one Aspect; reject types stored elsewhere.
-        // (cached queries were already validated when first compiled)
-        foreach (var type in mask.HasTypes.Concat(mask.NotTypes).Concat(mask.AnyTypes))
-        {
-            if (type.TypeId == LanguageType.EntityId) continue;
-
-            var owner = World.AspectOf(type);
-            if (owner == this) continue;
-
+        if (type.TypeId == LanguageType.EntityId) return;
+        var owner = World.AspectOf(type);
+        if (owner != this)
             throw new InvalidOperationException(
                 $"Query on Aspect \"{Name}\" includes {type}, which is stored in Aspect \"{owner.Name}\". " +
                 "A Query can only match Component types of a single Aspect.");
-        }
+    }
 
-        //TODO: if we operate on the mask itself, modifications to that mask downstream cause issues.
-        //The mask should not be modifiable outside of that scope, so there's an upstream bug.
-        // var copy = mask.Clone(); <-- even just copying here hides the race condition
 
-        // Create a new query and cache it.
-        var matchingTables = new SortedSet<Archetype>(_archetypes.Where(table => table.Matches(mask)));
+    internal Query CompileQuery(Mask mask)
+    {
+        if (_queryCache.TryGetValue(mask, out var query)) return query;
 
         var copy = mask.Clone();
-        query = new(this, copy, matchingTables);
+        try
+        {
+            // A Query matches Archetypes of exactly one Aspect; reject types stored elsewhere.
+            // (cached queries were already validated when first compiled)
+            foreach (var type in copy.HasTypes.Concat(copy.NotTypes).Concat(copy.AnyTypes))
+                AssertOwned(type);
 
-        _queries.Add(query);
-        _queryCache.Add(copy.GetHashCode(), query);
-        return query;
+            // Create a new query and cache it.
+            var maskBits = MaskBits.Of(copy);
+            var matchingTables = new SortedSet<Archetype>(_archetypes.Where(table => table.Matches(maskBits)));
+
+            query = new(this, copy, maskBits, matchingTables);
+
+            _queries.Add(query);
+            _queryCache.Add(copy, query);
+            return query;
+        }
+        catch
+        {
+            copy.Dispose();
+            throw;
+        }
     }
 
 
     internal void RemoveQuery(Query query)
     {
         _queries.Remove(query);
-        _queryCache.Remove(query.Mask.GetHashCode());
+        _queryCache.Remove(query.Mask);
     }
 
     #endregion

@@ -32,7 +32,7 @@ public readonly record struct Component
     {
         get
         {
-            if (Expression.Key.IsEntity) return World.EntityFor(Expression.Key);
+            if (isRelation) return _target;
             throw new InvalidOperationException("Component is not a relation.");
         }
     }
@@ -55,14 +55,16 @@ public readonly record struct Component
     /// </summary>
     public override string ToString() => $"Component<{Type.Name}>({Expression.Match})";
 
-    private World World { get; }
+    // The exact handle, taken while the relation existed. The Key in the Expression has no generation.
+    private readonly Entity _target;
+
     internal TypeExpression Expression { get; }
 
     internal Component(TypeExpression expression, IStrongBox box, World world)
     {
-        World = world;
         Expression = expression;
         Box = box;
+        if (expression.Key.IsEntity) _target = world.EntityFor(expression.Key);
     }
 
     #region DEPRECATED
@@ -130,23 +132,6 @@ public readonly record struct Component
 /// </remarks>
 public readonly record struct Comp : IComparable<Comp>
 {
-    /*
-    /// <summary>
-    /// The backing Type of this Component Expression.
-    /// </summary>
-    public Type Type => Expression.Type;
-
-    /// <summary>
-    /// Match against a strongly typed Component Expression.
-    /// </summary>
-    public bool Matches<T>(Comp<T> other) => Expression.Matches(other.Expression);
-
-    /// <summary>
-    /// Match against a generic Component Expression.
-    /// </summary>
-    public bool Matches(Comp other) => Expression.Matches(other.Expression);
-    */
-
     internal readonly TypeExpression Expression;
 
     internal Comp(TypeExpression expression)
@@ -164,7 +149,7 @@ public readonly record struct Comp : IComparable<Comp>
 }
 
 /// <summary>
-/// Component Expression for Component types (of any kind). This is used as a more deliberate way to create and apss Component expressions around, for example for SIMD and Stream filters.
+/// Describes a Component type and its match expression for queries and Stream filters.
 /// </summary>
 /// <remarks>
 /// Variables of this type describe a Component, Relation, or Link, but not the actual values.
@@ -176,18 +161,12 @@ public readonly record struct Comp<T>(Match match = default)
     internal TypeExpression Expression => TypeExpression.Of<T>(match);
 
     /// <summary>
-    /// The size of this component for SIMD operations, in bytes.
-    /// If 0, the component is managed or not blittable, and cannot be used for SIMD.
-    /// </summary>
-    internal int SIMDsize => Expression.SIMDsize;
-
-    /// <summary>
     /// Component Expression for a type with a specific relation target (match expression).
     /// </summary>
     public static Comp<T> Matching(Match target) => new(target);
 
     /// <summary>
-    /// Plain component expression for a blittable type.
+    /// Matches a plain Component of type <typeparamref name="T"/>.
     /// </summary>
     public static Comp<T> Plain => new(default);
 

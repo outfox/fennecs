@@ -11,8 +11,8 @@ public class KeyTests
         Assert.True(Key.AnyObject.CompareTo(Key.AnyEntity) > 0);
         Assert.Equal(0, Key.Target.CompareTo(Key.Target));
 
-        var e1 = new Entity(1, 1, 1).Key;
-        var e2 = new Entity(1, 2, 1).Key;
+        var e1 = TestEntity.Create(1).Key;
+        var e2 = TestEntity.Create(2).Key;
         Assert.True(e1.CompareTo(e2) < 0);
     }
 
@@ -24,7 +24,7 @@ public class KeyTests
         Assert.False(Key.AnyEntity.IsRelation); // wildcards have no specific target
         Assert.False(Key.AnyObject.IsRelation);
 
-        Assert.True(new Entity(1, 123, 1).Key.IsRelation);
+        Assert.True(TestEntity.Create(123).Key.IsRelation);
         Assert.True(Key.Of("linked object").IsRelation);
     }
 
@@ -38,8 +38,10 @@ public class KeyTests
         Assert.Equal("wildcard[Target]", Key.Target.ToString());
         Assert.Equal("wildcard[Entity]", Key.AnyEntity.ToString());
         Assert.Equal("wildcard[Object]", Key.AnyObject.ToString());
+        Assert.Equal("wildcard[Family]", Key.Family.ToString());
+        Assert.Equal("wildcard[Family]", Match.Family.ToString());
 
-        var entity = new Entity(1, 123, 1);
+        var entity = TestEntity.Create(123);
         Assert.StartsWith("E-", entity.Key.ToString());
 
         var link = Key.Of("hello");
@@ -50,11 +52,6 @@ public class KeyTests
     [Fact]
     public void ToString_Describes_Forged_Keys()
     {
-        // A Wildcard nibble outside the recognized categories (reserved: Family).
-        var forgedWildcard = new Key((ulong)SecondaryKind.Family << Key.KindShift);
-        Assert.True(forgedWildcard.IsWildcard);
-        Assert.StartsWith("wildcard[?-", forgedWildcard.ToString());
-
         // A specific (non-wildcard) Key that is neither an Entity nor an Object.
         var forgedKey = new Key(((ulong)SecondaryKind.Family << Key.KindShift) | 42);
         Assert.False(forgedKey.IsWildcard);

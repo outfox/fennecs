@@ -88,7 +88,7 @@ public class TypeIdTests
     public void TypeAssigner_None_does_not_match_Any()
     {
         var id1 = TypeExpression.Of<int>(Match.Plain);
-        var id2 = TypeExpression.Of<int>(new Match(new Entity(1, 123, 1).Key));
+        var id2 = TypeExpression.Of<int>(TestEntity.MatchFor(123));
         var id3 = TypeExpression.Of<int>(Match.Any);
 
         Assert.False(id1.Matches(id2));

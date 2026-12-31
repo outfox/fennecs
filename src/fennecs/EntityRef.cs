@@ -93,13 +93,13 @@ public readonly ref struct EntityRef : IAddRemove<EntityRef>, IHasTyped
     /// Allows for a <see cref="Match"/> Expression to be specified (Wildcards).
     /// </summary>
     public bool Has<C>(Match match) where C : notnull =>
-        _archetype.Matches(TypeExpression.Of<C>(match)) || World.HasComponent<C>(Entity, match);
+        (match != Match.Family && _archetype.Matches(TypeExpression.Of<C>(match))) || World.HasComponent<C>(Entity, match);
 
 
     /// <summary>
     /// Checks if the Entity has a relation Component backed by <typeparamref name="R"/> targeting the given Entity.
     /// </summary>
-    public bool Has<R>(Entity relation) where R : notnull => Has<R>(new Relate(relation));
+    public bool Has<R>(Entity relation) where R : notnull => (relation.Alive || relation == default) && Has<R>(new Match(relation.Key));
 
 
     /// <summary>
@@ -202,7 +202,7 @@ public readonly ref struct EntityRef : IAddRemove<EntityRef>, IHasTyped
     /// </summary>
     public EntityRef Remove<R>(Entity relation) where R : notnull
     {
-        World.RemoveComponent(Entity, TypeExpression.Of<R>(new Relate(relation)));
+        World.RemoveComponent(Entity, TypeExpression.Of<R>(relation));
         return this;
     }
 

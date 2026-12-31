@@ -1,0 +1,133 @@
+<#
+    // All Job overloads share this body. Filtered streams use DualWork, which tests the predicates per entity.
+    // Its (included, excluded) overloads also visit Archetypes that the filters reject ("not covered").
+    foreach (var dual in filtered ? new[] { false, true } : new[] { false })
+    {
+#>
+        #region Job<#= dual ? " (included, excluded)" : "" #>
+<#
+    foreach (var uniform in new[] { false, true })
+    {
+        var jobTypes = (uniform ? "U, " : "") + types;
+        var jobWork = (uniform ? "Uniform" : "") + (filtered ? "Dual" : "") + "Work<" + jobTypes + ">";
+        var jobAction = (uniform ? "Uniform" : "") + "ComponentAction<" + jobTypes + ">";
+        var jobParams = (uniform ? "U uniform, " : "") + (dual ? jobAction + " included, " + jobAction + " excluded" : jobAction + " action");
+        var jobStreamTypes = filtered ? "Stream.StreamTypes" : "StreamTypes";
+        var jobEntities = !filtered ? "Count" : dual ? "Query.Count" : "IncludedCount";
+        var jobSkips = filtered && !dual;
+        var jobSelect = n > 1 ? "(" + GenList("s", n) + ")" : "s0";
+        var jobMemory = GenList("s", n, ", ", ".AsMemory(start, length)") + (filtered ? ", " + (dual ? "covered" : "true") : "");
+
+        if (!filtered)
+        {
+#>
+        /// <inheritdoc cref="Stream{C0}.Job<#= uniform ? "{U}(U, UniformComponentAction{U, C0})" : "(ComponentAction{C0})" #>"/>
+<#
+        }
+        else if (uniform)
+        {
+#>
+        /// <inheritdoc cref="Job(<#= dual ? "ComponentAction{" + types + "}, ComponentAction{" + types + "}" : "ComponentAction{" + types + "}" #>)"/>
+<#
+        }
+        else
+        {
+            if (dual)
+            {
+#>
+        /// <summary>
+        /// Executes <paramref name="included"/> in parallel on the thread pool for each entity
+        /// passing all filters, and <paramref name="excluded"/> for each other entity matched
+        /// by the underlying Query.
+        /// </summary>
+        /// <remarks>
+        /// Together, both delegates visit every entity of the Query exactly once.
+        /// Not supported on wildcard Stream Types. The actions must be thread-safe.
+        /// </remarks>
+<#
+            }
+            else
+            {
+#>
+        /// <summary>
+        /// Executes the action in parallel on the thread pool for each entity passing all filters.
+        /// </summary>
+        /// <remarks>
+        /// Not supported on wildcard Stream Types. The action must be thread-safe.
+        /// </remarks>
+<#
+            }
+#>
+        /// <exception cref="AggregateException">if any worker threw; raised after all workers have finished</exception>
+<#
+        }
+#>
+        [UnsupportedOSPlatform("browser", "browser-wasm runtime is single-threaded")]
+        public void Job<#= uniform ? "<U>" : "" #>(<#= jobParams #>)
+        {
+<# if (!filtered) { #>
+            AssertNotFamily();
+            AssertNoWildcards(StreamTypes);
+<# } else { #>
+            AssertNoWildcards();
+<# } #>
+            using var worldLock = World.Lock();
+
+            var chunkSize = Workloads.ChunkSize(<#= jobEntities #>);
+            var segments = 0;
+            foreach (var table in Archetypes)
+            {
+<# if (jobSkips) { #>
+                if (!Includes(table)) continue;
+<# } #>
+                segments += Workloads.Chunks(table.Count, chunkSize);
+            }
+
+            using var schedule = new JobSchedule<<#= jobWork #>>(segments);
+<# if (filtered) { #>
+            FilterDelegate<<#= types #>> pass = Pass;
+<# } #>
+
+            foreach (var table in Archetypes)
+            {
+<# if (jobSkips) { #>
+                if (!Includes(table)) continue;
+<# } else if (dual) { #>
+                var covered = Includes(table);
+<# } #>
+                using var join = table.CrossJoin<<#= types #>>(<#= jobStreamTypes #>.AsSpan());
+                if (join.Empty) continue;
+                var <#= jobSelect #> = join.Select; // no wildcards, so there is exactly one permutation
+
+                var count = table.Count;
+                for (var start = 0; start < count; start += chunkSize)
+                {
+                    var length = Math.Min(chunkSize, count - start);
+                    if (!schedule.Next(out var job))
+                    {
+                        job.Append(<#= jobMemory #>);
+                        continue;
+                    }
+
+                    job.Assign(<#= jobMemory #>);
+<# if (filtered) { #>
+                    job.Pass = pass;
+                    job.Included = <#= dual ? "included" : "action" #>;
+                    job.Excluded = <#= dual ? "excluded" : "null" #>;
+<# } else { #>
+                    job.Action = action;
+<# } #>
+<# if (uniform) { #>
+                    job.Uniform = uniform;
+<# } #>
+                    schedule.Submit(job);
+                }
+            }
+
+            schedule.Complete();
+        }
+
+<# } #>
+        #endregion
+
+<# } #>

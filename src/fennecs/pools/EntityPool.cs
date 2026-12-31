@@ -74,9 +74,9 @@ internal class EntityPool
     {
         if (_recycled.TryDequeue(out var index)) return MakeEntity(index);
 
-        var newIndex = (uint)Interlocked.Increment(ref _created);
-        EnsureGenerations(newIndex);
-        return MakeEntity(newIndex);
+        // Grow first: while the World is locked, other threads may validate handles concurrently.
+        EnsureGenerations((uint)_created + 1);
+        return MakeEntity((uint)++_created);
     }
 
 

@@ -12,7 +12,7 @@ public class EntityRelationsTests
         var target = world.Spawn();
         entity.Add<int>(target);
         Assert.True(entity.Has<int>(target));
-        Assert.False(entity.Has<int>(new Entity(world.Tag, 9001, 1)));
+        Assert.False(entity.Has<int>(world.Spawn()));
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public class EntityRelationsTests
         var target = world.Spawn();
         entity.Add(123, target);
         Assert.True(entity.Has<int>(target));
-        Assert.False(entity.Has<int>(new Entity(world.Tag, 9001, 1)));
+        Assert.False(entity.Has<int>(world.Spawn()));
     }
 
     [Fact]

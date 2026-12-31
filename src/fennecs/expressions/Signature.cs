@@ -20,8 +20,6 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
 
     public bool Matches(TypeExpression type) => Contains(type);
 
-    public bool Matches(IReadOnlySet<TypeExpression> types) => Overlaps(types);
-
     /// <summary>
     /// Creates a new <see cref="Signature"/> from the given values.
     /// </summary>
@@ -48,10 +46,6 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
     public Signature Add(TypeExpression value) => new(_set.Add(value));
 
 
-    /// <inheritdoc cref="ImmutableSortedSet{T}.Clear"/>
-    public Signature Clear() => new(ImmutableSortedSet<TypeExpression>.Empty);
-
-
     /// <inheritdoc cref="ImmutableSortedSet{T}.Contains"/>
     public bool Contains(TypeExpression item) => _set.Contains(item);
 
@@ -64,45 +58,8 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
     public Signature Intersect(IEnumerable<TypeExpression> other) => new(_set.Intersect(other));
 
 
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.IsProperSubsetOf"/>
-    public bool IsProperSubsetOf(IEnumerable<TypeExpression> other) => _set.IsProperSubsetOf(other);
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.IsProperSupersetOf"/>
-    public bool IsProperSupersetOf(IEnumerable<TypeExpression> other) => _set.IsProperSupersetOf(other);
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.IsSubsetOf"/>
-    public bool IsSubsetOf(IEnumerable<TypeExpression> other) => _set.IsSubsetOf(other);
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.IsSupersetOf"/>
-    public bool IsSupersetOf(IEnumerable<TypeExpression> other) => _set.IsSupersetOf(other);
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.Overlaps"/>
-    public bool Overlaps(IEnumerable<TypeExpression> other) => _set.Overlaps(other);
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.Overlaps"/>
-    public bool Overlaps(ImmutableSortedSet<TypeExpression> other) => _set.Overlaps(other);
-
-
     /// <inheritdoc cref="ImmutableSortedSet{T}.Remove"/>
     public Signature Remove(TypeExpression value) => new(_set.Remove(value));
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.SetEquals"/>
-    public bool SetEquals(IEnumerable<TypeExpression> other) => _set.SetEquals(other);
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.SymmetricExcept"/>
-    public Signature SymmetricExcept(IEnumerable<TypeExpression> other) => new(_set.SymmetricExcept(other));
-
-
-    /// <inheritdoc cref="ImmutableSortedSet{T}.TryGetValue"/>
-    public bool TryGetValue(TypeExpression equalValue, out TypeExpression actualValue) => _set.TryGetValue(equalValue, out actualValue);
 
 
     /// <inheritdoc cref="ImmutableSortedSet{T}.Union"/>
@@ -114,7 +71,9 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
 
     /// <inheritdoc />
     // ReSharper disable once NotDisposedResourceIsReturned
-    public IEnumerator<TypeExpression> GetEnumerator() => _set.GetEnumerator();
+    public ImmutableSortedSet<TypeExpression>.Enumerator GetEnumerator() => _set.GetEnumerator();
+
+    IEnumerator<TypeExpression> IEnumerable<TypeExpression>.GetEnumerator() => GetEnumerator();
 
 
     /// <inheritdoc />
@@ -122,15 +81,20 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
     {
         if (other._set == default!) return 1;
 
-        var minCount = Math.Min(_set.Count, other._set.Count);
+        // Lexicographic over the sorted elements; enumerators avoid ElementAt's O(log n) per index.
+        using var mine = _set.GetEnumerator();
+        using var theirs = other._set.GetEnumerator();
 
-        for (var i = 0; i < minCount; i++)
+        while (true)
         {
-            var cmp = _set.ElementAt(i).CompareTo(other._set.ElementAt(i));
+            var mineNext = mine.MoveNext();
+            var theirsNext = theirs.MoveNext();
+
+            if (!mineNext || !theirsNext) return mineNext.CompareTo(theirsNext);
+
+            var cmp = mine.Current.CompareTo(theirs.Current);
             if (cmp != 0) return cmp;
         }
-
-        return _set.Count.CompareTo(other._set.Count);
     }
 
     /// <inheritdoc />
@@ -147,14 +111,6 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
     /// <inheritdoc />
     public override string ToString() => $"~{string.Join(",", _set)}~";
 
-    /*
-    /// <inheritdoc cref="SetEquals" />
-    public static bool operator ==(Signature left, Signature right) => left.Equals(right);
-
-    /// <inheritdoc cref="SetEquals" />
-    public static bool operator !=(Signature left, Signature right) => !left.Equals(right);
-    */
-
     /// <summary>
     /// Number of constituent values in this signature.
     /// </summary>
@@ -162,20 +118,4 @@ internal readonly record struct Signature : IEnumerable<TypeExpression>, ICompar
 
     /// <inheritdoc cref="Enumerable.ElementAt{TSource}(System.Collections.Generic.IEnumerable{TSource},System.Index)"/>
     public TypeExpression this[int index] => _set.ElementAt(index);
-
-
-
-
-    /// <summary>
-    /// Create a copy of set with its Wildcards expanded.
-    /// </summary>
-    internal Signature Expand()
-    {
-        var expanded = _set.ToBuilder();
-
-        var expansions = _set.SelectMany(type => type.Expand());
-        expanded.UnionWith(expansions);
-
-        return new(expanded.ToImmutable());
-    }
 }

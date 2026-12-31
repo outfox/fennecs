@@ -2,6 +2,7 @@
 
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using fennecs.pools;
 
 namespace fennecs;
@@ -25,8 +26,6 @@ public partial class World
 
     #region Locking & Deferred Operations
 
-    //private readonly LockType _spawnLock = new();
-    //private readonly LockType _modeChangeLock = new();
     private int _locks;
 
     internal WorldMode Mode { get; private set; } = WorldMode.Immediate;
@@ -36,9 +35,30 @@ public partial class World
     {
         if (Interlocked.Decrement(ref _locks) > 0) return;
 
+        var caughtUp = !_deferredOperations.IsEmpty;
+        List<Exception>? faults = null;
+
         Mode = WorldMode.CatchUp;
-        CatchUp(_deferredOperations);
-        Mode = WorldMode.Immediate;
+        try
+        {
+            CatchUp(_deferredOperations, ref faults);
+        }
+        finally
+        {
+            Mode = WorldMode.Immediate;
+        }
+
+        if (caughtUp) CollectGarbage(GCAction.InvokeOnWorldCatchup);
+        if (faults is not null) ThrowFaults(faults);
+    }
+
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowFaults(List<Exception> faults)
+    {
+        if (faults.Count == 1) ExceptionDispatchInfo.Throw(faults[0]);
+        throw new AggregateException("Several deferred operations failed.", faults);
     }
 
 
@@ -56,18 +76,30 @@ public partial class World
 
     private Entity NewEntity()
     {
+        if (Mode == WorldMode.Deferred) return NewEntityDeferred();
+
         var entity = _entityPool.Spawn();
-
-        Main.EnsureCapacity(_entityPool.Created + 1);
-        Main.Join(entity);
-
+        Join(entity);
         return entity;
     }
 
-    internal void SpawnBare(Span<Entity> destination)
+
+    // The handle is alive right away. The Entity joins the Main Aspect once the World catches up,
+    // because growing an Archetype here would pull its storage out from under running workloads.
+    private Entity NewEntityDeferred()
     {
-        _entityPool.Spawn(destination);
-        Main.EnsureCapacity(_entityPool.Created + 1);
+        Entity entity;
+        lock (_entityPool) entity = _entityPool.Spawn();
+
+        _deferredOperations.Enqueue(new DeferredOperation { Opcode = Opcode.Join, Entity = entity });
+        return entity;
+    }
+
+
+    private void Join(Entity entity)
+    {
+        Main.EnsureCapacity((int)entity.Index + 1);
+        Main.Join(entity);
     }
 
 
@@ -120,6 +152,8 @@ public partial class World
         }
 
         _entityPool.Recycle(entity);
+
+        CollectGarbage(GCAction.InvokeOnSingleDespawn);
     }
 
     #endregion

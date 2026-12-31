@@ -53,6 +53,33 @@ Here be ~~dragons~~ more foxes. *What did you expect?*
   - A `FilteredStream` honors all its filters in `For`, `Job`, `Count`, enumeration, and `Despawn`. `Raw`/`Blit` remain on the unfiltered `Stream` (reachable via the `.Stream` property).
   - ✨ Two-delegate runners: every `For`/`Job` variant gains an `(included, excluded)` overload that partitions the Query in a single pass – `excluded` visits pruned Archetypes and predicate-rejected Entities.
   - Jobs no longer share `CountdownEvent` state between Stream copies; each invocation synchronizes independently.
+- **Bitwise Query Matching** (0.7.0): Archetype/Query matching now runs on dense TypeId bit planes plus a
+  256-bit bloom filter for specific relation/link keys, replacing the wildcard-expanded set operations.
+  Matching is allocation-free and several times faster in Archetype-rich Worlds; wildcard semantics are
+  unchanged.
+- ✨ **`Match.Family`** (0.8.0) matches plain components of a base class and its descendants.
+  Pass family slots by `in` to `Stream.For` or enumerate to visit each matching component.
+  Family streams reject `Job`, `Raw`, `Blit` and filtered views.
+  ([documentation](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family))
+- **Breaking in 0.8.0**. `For` and `Job`, including filtered runners, accept up to five
+  components in order. Put `in` inputs first, then `ref` updates, then `out` replacements.
+  Reorder types, matches and parameters together.
+  Unused delegate permutations, including mixed memory delegates, have been removed.
+  [Access modes](/docs/Basic/Streams/Stream.For.md#choosing-component-access) ·
+  [Extra components](/docs/Basic/Streams/index.md#need-a-sixth-component)
+- **Breaking in 0.8.0**: despawned Entities no longer convert to a `Match`. Relating to one, or querying for it, throws an `ObjectDisposedException`. `Has<R>(entity)` returns `false` for them.
+- **Breaking in 0.8.0**: Object Links go by object identity instead of `GetHashCode()`. Links to different objects can no longer collide. Equal strings are still the same Link, but equal `record class` instances are not anymore. ([documentation](/docs/Intermediate/Keys/Link.md))
+- **Breaking in 0.8.0**: `Batch` is a class. It can be submitted once, and disposing it afterwards is safe.
+- ✨ Spawning is safe while a World is locked, including from `Job` workers. The Entities are alive right away, and join Queries when the lock is released.
+- ✨ `World.GCBehaviour` now has an effect on `World.GC()`, which can also run automatically. By default, `GC()` compacts storage in addition to disposing empty Archetypes.
+- `Stream.Blit` writes to the components the Stream iterates by default (formerly: only to plain ones, so it did nothing on Streams of relations).
+- `FilteredStream.Despawn` is deferred while the World is locked.
+- Filtered `Job`s are several times faster on fragmented Queries, and despawning many relation targets no longer slows down with the number of Archetypes.
+- **Fixed:** bulk `Despawn` and `Truncate` could corrupt Archetypes when the despawned Entities were relation targets.
+- **Fixed:** a failing deferred operation left the World stuck in deferred mode. All other operations now run, and the exceptions surface together.
+- **Fixed:** despawning an Entity with a relation to itself left behind other Entities' relations to it.
+- **Fixed:** `Component.targetEntity` could return a living Entity after the actual target despawned.
+- **Fixed:** removing a missing component from an `EntityTemplate` now says so.
 - Stream runners return their own Stream, allowing chaining operations.
 - Chunked Component Storage (global, or maybe each World may have its own chunk size)
 - `Match.Object` becomes internal / deprecated, use `Link.Any` instead.

@@ -1,7 +1,7 @@
 ---
 title: 🥇For
 order: 1
-description: 'Stream.For runs your delegate for every Entity in a fennecs Query on the calling thread, with ref component parameters, uniforms, and EntityRef access.'
+description: 'Stream.For runs your delegate for every Entity in a fennecs Query on the calling thread, with in, ref or out component parameters, uniforms, and EntityRef access.'
 ---
 
 # FOR: Flexible Query Workloads
@@ -53,6 +53,53 @@ myStream.For(
 ```
 :::
 
+### Choosing component access
+
+Put the optional uniform first, then the optional `in EntityRef`, then one to five
+components. Put `in` inputs first, followed by `ref` updates and then `out` outputs.
+You can omit any group. When changing access, reorder the stream types, their `Match`
+arguments and the callback parameters together. A trailing `in` after `ref` can bind to
+a writable overload with C# warning CS9198.
+
+| Parameter | What the callback can do |
+| --- | --- |
+| `in` | Read the slot. For a class, the object's members can still change. |
+| `ref` | Read and update the slot in place. |
+| `out` | Assign a replacement on every normal return. The callback cannot read the old value through this parameter. |
+
+```cs
+world.Stream<int, Health, bool>().For((in int damage, ref Health hp, out bool alive) =>
+{
+    hp.Value -= damage;
+    alive = hp.Value > 0;
+});
+```
+
+The entity must already have the output component. A filter can inspect its previous
+value, and skipped rows keep theirs. These access modes describe the callback today.
+They provide no snapshot or protection against aliasing through another slot.
+
+A [family](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family)
+parameter always takes `in`.
+
+```cs
+abstract class Effect { public abstract int Delta { get; } }
+class Burning : Effect { public override int Delta => -3; }
+class Regeneration : Effect { public override int Delta => 1; }
+record struct Health(int Value);
+```
+
+```cs
+var effects = world.Stream<Effect, Health>(Match.Family, Match.Plain);
+var hero = world.Spawn().Add(new Health(10)).Add(new Burning()).Add(new Regeneration());
+
+effects.For((in Effect effect, ref Health health) => health.Value += effect.Delta);
+// Two visits. The hero now has 8 health.
+```
+
+The same `Burning` component remains available through `world.Stream<Burning>()`.
+Adding another `Effect` subclass needs no change to the loop.
+
 ### Syntax... with Entity!
 
 Sometimes you need to know about the Entities that you're working on, often to add/remove components (or despawn) them. An `EntityRef` is passed in right before the Component parameters, and must use the `in` keyword. Any structural changes you make through it are deferred until the Runner completes.
@@ -92,7 +139,7 @@ myStream.For(
 ```
 
 ## Description
-Calls a [`ComponentAction`](Delegates.md#ComponentAction-and-UniformComponentAction) or  [`EntityComponentAction`](Delegates.md#entitycomponentaction-and-uniformentitycomponentaction) delegate for each Entity in the Query, providing the Components that match the ==Stream Types== as `ref` parameters, and an `EntityRef` as an `in` parameter.
+Calls a [`ComponentAction`](Delegates.md#ComponentAction-and-UniformComponentAction) or  [`EntityComponentAction`](Delegates.md#entitycomponentaction-and-uniformentitycomponentaction) delegate for each Entity in the Query, providing the Components that match the ==Stream Types== as `in` or `ref` parameters, and an optional `EntityRef` as an `in` parameter.
 
 > "**For**" is always there "**For U**"... and _gets it done_ in a quick, predictable, reliable way.  Chances are you can ship your entire game with just this one. Let us know how it went!
 ::: tip :neofox_glasses::neofox_glasses: DOUBLE SUPERNERD PRO TIP

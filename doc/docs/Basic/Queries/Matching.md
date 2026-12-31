@@ -35,6 +35,7 @@ Match Expressions define which Entities your Query contains  –  by the Compone
 | `Match.Target` | Match any actual target (Object or Entity) |
 | `Match.Object` | Match only Object Links |
 | `Match.Entity` | Match only Entity Relations |
+| `Match.Family` | Match plain components of the type *or any type derived from it* |
 :::
 
 ## Two Intertwined Concepts
@@ -67,7 +68,7 @@ The [3-Body-Problem](/cookbook/staples/3Body.md) recipe and [N-Body-Problem](/ex
 
 ## Building a Query
 
-A match expression combines a `Match Type` and a `Target` (or `Identity`). Any number of expressions can be passed to the QueryBuilder to specify what to include and exclude.
+Each query term pairs a component type with a `Match`. For example, `.Has<Fox>()` requires a plain `Fox`, while `.Has<Friendship>(you)` requires a `Friendship` relation targeting `you`.
 
 ::: details :neofox_peek_owo: DARE TO PEEK: What an expressive smörgåsbord!
 #### Query Your Friends!
@@ -145,6 +146,7 @@ In ECS, the presence of a component often carries meaning in itself. Queries exp
 | `Match.Target` | Any actual target (Object or Entity, not Plain) |
 | `Match.Object` | Only Object Links |
 | `Match.Entity` | Only Entity Relations |
+| `Match.Family` | Plain components of the type *or any derived type* (see below) |
 
 ```cs
 // Match entities with any Damage relation (to any entity)
@@ -160,6 +162,59 @@ var followersOfBob = world.Query<Position>()
 
 ::: info :neofox_knives: WILDCARDS CUT BOTH WAYS
 Wildcards aren't just for matching – [`Remove<C>(Match)`](/docs/Basic/Entities/ComponentRemove.md#removing-with-wildcards) accepts them on Entities, EntityRefs (inside runners), Batches, and Templates to strip all matching components at once.
+:::
+
+### Inheritance-Aware Matching (Family)
+
+When you query a base class with `Match.Family`, fennECS finds plain components stored under
+that class or a derived class in the same [Aspect](/docs/Advanced/Aspects/Queries.md).
+A component stored as `Animal` matches `Animal` even if the instance happens to be a `Fox`.
+A query for `Fox` only sees components stored as `Fox` or one of its descendants.
+
+Family discovery follows base classes without assigning them component TypeIDs. It skips interfaces
+and stops before `object`, `ValueType` and `Enum`. Structs match only themselves.
+Entity Relations and Object Links never participate.
+
+```cs
+class Animal { public int Age; }
+class Fox : Animal { }
+class Fennec : Fox { }
+record struct Active;
+
+// Matches entities carrying Animal, Fox, or Fennec as a plain component.
+var animals = world.Query()
+    .Has<Animal>(Match.Family)
+    .Compile();
+
+// Works in Not/Any clauses and stream filters, too.
+var noAnimals = world.Query<Active>().Stream()
+    .Not(Comp<Animal>.Matching(Match.Family));
+```
+
+As a **Stream Type**, a family lets you work with all its members through the base class.
+Use `in` for the family parameter in [`For`](/docs/Basic/Streams/Stream.For.md).
+Other parameters can still use `ref`.
+
+```cs
+var stream = world.Stream<Animal>(Match.Family);
+stream.For((in Animal animal) => animal.Age++);
+
+foreach (var (entity, animal) in stream) { /* animal may be a Fennec */ }
+```
+
+A filter selects an entity once. A family stream visits **each matching component**.
+An entity with both a `Fox` and a `Fennec` counts once in `stream.Count` and gets two visits.
+Two wildcard slots visit every combination, just like relation wildcards.
+
+`entity.Get<Animal>(Match.Family)` returns both animals. `Remove<Animal>(Match.Family)`
+removes both. A strict batch that requires an animal can remove the whole family, but that
+requirement alone cannot guarantee a particular species.
+
+::: warning :neofox_think: READ-ONLY REFERENCES
+An `in Animal` lets you change the animal's members. You cannot replace a stored `Fox` with
+a different `Animal`. Passing a family parameter by `ref` or `out` throws before any callback runs.
+Family streams also reject `Job`, `Raw`, `Blit` and filtered views. Put filters on the query
+before creating the stream.
 :::
 
 ## Conflicting Match Expressions

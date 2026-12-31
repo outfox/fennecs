@@ -60,10 +60,9 @@ Console.WriteLine(myWorld.DebugString());
 ```
 
 ## Identity
-An Identity is a 64-bit number. When associated with a World, the majority of Identities are called Entities. Identities can represent multiple things:
-- a specific Entity (as itself or for targeting)
-- a specific Object's Identity (for Link targeting)
-- a Wildcard for a Query Filter (see [Match Expressions](/docs/Basic/Queries/Matching.md))
+An `Entity` is a 64-bit handle. Its World tag routes operations to the owning World. Within that World, the index selects a slot and the generation distinguishes successive occupants. An Archetype stores only the 32-bit index for each row.
+
+A relation uses the low 48 bits of the target handle as its key, dropping the generation. Object links and [wildcard expressions](/docs/Basic/Queries/Matching.md) use different kinds of keys.
 
 ## Structural Changes
 
@@ -76,7 +75,7 @@ Changes to the layout of Entities - meaning which Components, Links, or Relation
 
 ### The special case of Spawning
 
-- Spawning instantly returns a fully usable Entity builder struct... however, its Identity and Components will only be written to the World later, so it is invisible to Queries and even to `World.GetEntity` and `World.IsAlive` while a ==World Lock== is in effect.
+`world.Spawn()` returns a live Entity immediately, even while the World is locked. Components added with `entity.Add(...)` become visible after the last lock is released.
 
 ### Reasons for Locking
 Structural Changes will invariably cause data to be moved around internally, and sometimes internal data structures need to resize. This may cause individual Entities or even entire memory regions to be moved within their affected Archetype.

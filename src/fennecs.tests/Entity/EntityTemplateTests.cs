@@ -377,7 +377,7 @@ public class EntityTemplateTests
 
         var first = new Entity[10];
         template.Spawn(first.AsSpan());
-        world.Despawn(first);
+        foreach (var entity in first) world.Despawn(entity);
 
         var second = new Entity[10];
         template.Spawn(second.AsSpan());

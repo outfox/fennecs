@@ -1,4 +1,5 @@
 global using TypeID = short;
+using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
@@ -24,42 +25,47 @@ internal class LanguageType
     internal const TypeID AnyId = 0xFFF;
 
 
-    protected internal static Type Resolve(TypeID typeId) => Types[typeId];
+    protected internal static Type Resolve(TypeID typeId) =>
+        Types[typeId] ?? throw new KeyNotFoundException($"Unregistered TypeID {typeId}.");
 
     // Shared ID counter
     protected static TypeID Counter;
 
-    protected static readonly Dictionary<TypeID, Type> Types = new();
-    protected static readonly Dictionary<Type, TypeID> Ids = new();
+    protected static readonly Type?[] Types = new Type?[AnyId + 1];
+    protected static readonly ConcurrentDictionary<Type, TypeID> Ids = new();
 
     protected static readonly Lock RegistryLock = new();
 
-    // Side-table of TypeFlags, indexed by TypeId. (flags are type-derived, so they
-    // live here instead of inside the packed TypeExpression)
-    private static readonly TypeFlags[] FlagTable = new TypeFlags[AnyId + 1];
+    // Side-table of base classes per TypeId, nearest first; null = none.
+    // Feeds Match.Family (inheritance-aware) matching. Interfaces are not seeded (policy choice).
+    private static readonly Type[]?[] AncestorTable = new Type[]?[AnyId + 1];
 
 
     /// <summary>
-    /// The <see cref="TypeFlags"/> of the type registered with the given TypeId.
+    /// The registered type's base classes, nearest first. (empty for structs)
     /// </summary>
-    internal static TypeFlags FlagsById(TypeID typeId) => FlagTable[typeId];
+    internal static ReadOnlySpan<Type> AncestorsById(TypeID typeId) => AncestorTable[typeId] ?? [];
+
+
+    internal static bool IsInFamily(TypeID baseId, TypeID candidateId)
+    {
+        if (baseId == candidateId) return true;
+
+        var baseType = Resolve(baseId);
+        foreach (var ancestor in AncestorsById(candidateId))
+            if (ancestor == baseType) return true;
+
+        return false;
+    }
 
 
     protected internal static TypeID Identify(Type type)
     {
-        // Query the registry directly for a fast response.
         if (Ids.TryGetValue(type, out var id)) return id;
 
-        lock (RegistryLock)
-        {
-            // Construct LanguageType<T>, invoking its static constructor.
-            Type[] typeArgs = [type];
-            var constructed = typeof(LanguageType<>).MakeGenericType(typeArgs);
-            constructed.TypeInitializer!.Invoke(null, null);
-
-            // Constructor should have added the type to the registry.
-            return Ids[type];
-        }
+        // Never hold RegistryLock while waiting for a generic initializer that takes it.
+        RuntimeHelpers.RunClassConstructor(typeof(LanguageType<>).MakeGenericType(type).TypeHandle);
+        return Ids[type];
     }
 
 
@@ -89,26 +95,27 @@ internal class LanguageType
     private struct None;
 
 
-    public static TypeFlags Flags(Type type) => FlagTable[Identify(type)];
-
-    public static TypeFlags FlagsOf<T>() => FlagTable[LanguageType<T>.Id];
-
-    protected static TypeFlags ComputeFlags<T>()
+    // Walks the base-class chain without registering ancestors as Components.
+    protected static void StoreAncestors(TypeID id, Type type)
     {
-        if (RuntimeHelpers.IsReferenceOrContainsReferences<T>()) return default;
+        List<Type>? ancestors = null;
 
-        return TypeFlags.Unmanaged | ((TypeFlags)Unsafe.SizeOf<T>() & TypeFlags.SIMDSize);
+        for (var baseType = type.BaseType;
+             baseType is not null
+             && baseType != typeof(object) && baseType != typeof(ValueType) && baseType != typeof(Enum);
+             baseType = baseType.BaseType)
+        {
+            (ancestors ??= []).Add(baseType);
+        }
+
+        if (ancestors is not null) AncestorTable[id] = ancestors.ToArray();
     }
-
-    protected static void StoreFlags(TypeID id, TypeFlags flags) => FlagTable[id] = flags;
 }
 
 internal class LanguageType<T> : LanguageType
 {
     // ReSharper disable once StaticMemberInGenericType (we indeed want this unique for each T)
     public static readonly TypeID Id;
-
-    public static readonly int Size = Unsafe.SizeOf<T>();
 
     static LanguageType()
     {
@@ -118,27 +125,20 @@ internal class LanguageType<T> : LanguageType
             {
                 // Adopt a reserved registration (e.g. the entity column type).
                 Id = reserved;
+                return;
             }
-            else
+
+            if (Counter >= MaxTypeId)
             {
-                if (Counter >= MaxTypeId)
-                {
-                    throw new InvalidOperationException($"TypeID space exhausted: no more than {MaxTypeId - 1} distinct Component types can be registered per process.");
-                }
-
-                Id = ++Counter;
-                Types.Add(Id, typeof(T));
-                Ids.Add(typeof(T), Id);
+                throw new InvalidOperationException($"TypeID space exhausted: no more than {MaxTypeId - 1} distinct Component types can be registered per process.");
             }
 
-            StoreFlags(Id, ComputeFlags<T>());
+            Id = ++Counter;
+            Types[Id] = typeof(T);
+            StoreAncestors(Id, typeof(T));
+
+            // Runtime lookups may build an archetype immediately after seeing the ID.
+            Ids[typeof(T)] = Id;
         }
     }
-}
-
-[Flags]
-internal enum TypeFlags : ushort
-{
-    SIMDSize = 0b0000111111111111,
-    Unmanaged = 0b1000000000000000, // top bit.
 }

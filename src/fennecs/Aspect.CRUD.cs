@@ -99,8 +99,8 @@ public partial class Aspect
         // Concrete expressions are exactly the Archetype's storage keys: one dictionary probe.
         if (!typeExpression.isWildcard) return archetype.HasStorage(typeExpression);
 
-        // Wildcards match against the expanded signature (which contains the wildcard entries).
-        return typeExpression.Matches(archetype.MatchSignature);
+        // Wildcards match against the per-kind TypeId presence planes.
+        return archetype.Matches(typeExpression);
     }
 
 
@@ -154,9 +154,8 @@ public partial class Aspect
 
     internal Signature GetSignature(Entity entity)
     {
-        var meta = _meta[entity.Index];
-        var array = meta.Archetype.Signature;
-        return array;
+        // An Entity spawned while the World is locked has not joined yet, but has the entity column in any case.
+        return Contains(entity) ? _meta[entity.Index].Archetype.Signature : Root.Signature;
     }
 
 
@@ -166,6 +165,13 @@ public partial class Aspect
 
         var type = TypeExpression.Of<T>(match);
         var meta = _meta[entity.Index];
+        if (type.Key == Key.Family)
+        {
+            var matches = meta.Archetype.MatchReadable(type);
+            var values = new T[matches.Length];
+            for (var i = 0; i < values.Length; i++) values[i] = matches[i].ReadAs<T>().Span[meta.Row];
+            return values;
+        }
         using var storages = meta.Archetype.Match<T>(type);
         return storages.Select(s => s[meta.Row]).ToArray();
     }

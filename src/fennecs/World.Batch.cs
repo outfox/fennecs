@@ -4,22 +4,28 @@ namespace fennecs;
 
 public partial class World
 {
-    internal bool Submit(Batch batch)
+    internal void Submit(Batch batch)
     {
         if (Mode != WorldMode.Immediate)
         {
-            _deferredOperations.Enqueue(new(batch));
-            return false;
+            _deferredOperations.Enqueue(new DeferredOperation { Opcode = Opcode.Batch, Data = batch });
+            return;
         }
 
         Commit(batch);
-
-        return true;
     }
 
 
-    private static void Commit(Batch operation)
+    private void Commit(Batch batch)
     {
-        operation.Aspect.Commit(operation);
+        try
+        {
+            foreach (var addition in batch.Additions) AssertTargetExists(addition);
+            batch.Aspect.Commit(batch);
+        }
+        finally
+        {
+            batch.Release();
+        }
     }
 }

@@ -10,8 +10,30 @@ internal sealed class Mask : IDisposable
     internal readonly SortedSet<TypeExpression> NotTypes = [];
     internal readonly SortedSet<TypeExpression> AnyTypes = [];
 
-    public bool SafeForAddition(TypeExpression typeExpression) => typeExpression.Matches(NotTypes);
-    public bool SafeForRemoval(TypeExpression typeExpression) => typeExpression.Matches(HasTypes) || typeExpression.Matches(AnyTypes);
+    // Only the query cache compares contents. Pooled masks keep reference identity elsewhere.
+    internal static readonly IEqualityComparer<Mask> QueryComparer = EqualityComparer<Mask>.Create(
+        static (a, b) => ReferenceEquals(a, b) || a is not null && b is not null
+            && a.HasTypes.SetEquals(b.HasTypes) && a.NotTypes.SetEquals(b.NotTypes) && a.AnyTypes.SetEquals(b.AnyTypes),
+        static mask => mask.GetHashCode());
+
+
+    public bool SafeForAddition(TypeExpression addition)
+    {
+        foreach (var excluded in NotTypes)
+            if (excluded.Matches(addition)) return true;
+        return false;
+    }
+
+    public bool SafeForRemoval(TypeExpression removal)
+    {
+        foreach (var required in HasTypes)
+            if (required.AllowsRemovalOf(removal)) return true;
+
+        // Any guarantees a match only when every alternative is covered.
+        foreach (var alternative in AnyTypes)
+            if (!alternative.AllowsRemovalOf(removal)) return false;
+        return AnyTypes.Count != 0;
+    }
 
 
     public Mask Has(TypeExpression typeExpression)

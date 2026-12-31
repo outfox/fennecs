@@ -72,7 +72,10 @@ an entity also removes all relations *targeting* it from other entities.
 The World is normally in **Immediate** mode. Runners (`For`/`Job`/`Raw`) and
 `world.Lock()` switch it to **Deferred**: structural changes (Add / Remove /
 Despawn / Batch) are queued and applied when the last lock disposes. Reads and
-component writes are never deferred.
+component writes are never deferred. Spawning works too, even from `Job`
+workers: the handle is alive immediately, queries see the entity after the lock.
+If queued operations fail, the others still run, then the exceptions surface
+(several at once as an `AggregateException`).
 
 ```csharp
 // Automatic: inside any runner, structural work through EntityRef is queued.
@@ -107,7 +110,8 @@ query.Batch(AddConflict.Replace, RemoveConflict.Allow)
 ```
 
 Available from `Query.Batch(…)` and `Stream.Batch(…)`. After `Submit()` the
-World owns the batch; call `Dispose()` only if you decide *not* to submit.
+World owns the batch, and it can't be changed or submitted again. `Dispose()` is
+needed only if you decide *not* to submit, but `using var batch` is always safe.
 
 Conflict modes (both default `Strict`):
 
@@ -125,10 +129,10 @@ Conflict modes (both default `Strict`):
 ## World GC & maintenance
 
 Structural churn leaves empty/stagnant archetypes behind (especially despawned
-relation targets). `world.GC()` compacts according to `GCBehaviour` flags
+relation targets). `world.GC()` cleans up according to `GCBehaviour` flags
 (`World.GCAction`: `CompactStagnantArchetypes`, `DisposeEmptyArchetypes`,
 `DisposeEmptyRelationArchetypes`, `CompactMeta`, invoke-on triggers;
-`DefaultBeta` is a sensible default). Call it at loading screens or level
+`DefaultBeta` disposes and compacts, but only when called). Call it at loading screens or level
 transitions, in Immediate mode only (it throws inside a lock/runner scope).
 
 `world.DebugString()` / `ToString()` report archetype counts and sizes —

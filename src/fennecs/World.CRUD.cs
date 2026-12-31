@@ -31,6 +31,7 @@ public partial class World
         }
 
         AssertAlive(entity);
+        AssertTargetExists(typeExpression);
 
         aspect.AddComponent(entity, typeExpression, data);
     }
@@ -112,6 +113,28 @@ public partial class World
         var key = typeExpression.Key;
         if (key.IsEntity && key.WorldTag != Tag) ThrowForeignRelation(key);
     }
+
+
+    /// <summary>
+    /// A relation needs a living target, or nothing would ever clean it up again.
+    /// </summary>
+    /// <remarks>
+    /// Keys carry no generation, so this only sees whether the target's index is in use. The conversion from
+    /// <see cref="Entity"/> to <see cref="Match"/> validates the exact handle at the call site. For deferred
+    /// operations both together are exact, because no index is reused before the World has caught up.
+    /// </remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void AssertTargetExists(TypeExpression typeExpression)
+    {
+        var key = typeExpression.Key;
+        if (key.IsEntity && !Main.Contains(key)) ThrowTargetDespawned(key);
+    }
+
+
+    [DoesNotReturn]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void ThrowTargetDespawned(Key key) =>
+        throw new ObjectDisposedException(null, $"Relation target {key} was despawned. Relations need a living target.");
 
 
     [DoesNotReturn]

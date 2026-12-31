@@ -21,6 +21,9 @@ bob.Remove<Owes>(alice);
 
 Key facts:
 
+- **Living targets only.** Adding a relation to a despawned Entity throws
+  `ObjectDisposedException`, and so does converting one to a `Match`
+  (queries, filters, `Remove`). `Has<R>(deadEntity)` returns false.
 - **Unidirectional.** The target doesn't know it's targeted. For backlinks,
   store the target inside the backing data too:
   `record struct Child(Entity Target); me.Add(new Child(parent), parent);`
@@ -100,6 +103,11 @@ stream.For((ref Position pos, ref PhysicsWorld pw) => pw.Sync(pos));
 Typical uses: partition entities by level/chunk/simulation island; hand every
 entity access to a shared engine object (scene, RNG, physics) without a
 singleton; multiple links of the same type per entity are allowed.
+
+Links go by object identity: equal but distinct objects (e.g. `record class`)
+are different links. Strings are the exception, equal text is the same link.
+Every distinct text used in a link or link lookup stays in memory until the
+process exits, so don't link endless generated strings (e.g. unique IDs).
 
 `Link.Any` ≡ `Match.Object`. The same fragmentation caution as relations
 applies. For a single shared blob without archetype grouping, a plain

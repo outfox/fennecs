@@ -53,7 +53,7 @@ public class SignatureTests
     public static IEnumerable<object[]> AddCases()
     {
         yield return [TypeExpression.Of<int>(Match.Plain)];
-        yield return [TypeExpression.Of<float>(new Match(new Entity(1, 123, 1).Key))];
+        yield return [TypeExpression.Of<float>(TestEntity.MatchFor(123))];
         yield return [TypeExpression.Of<Thread>(Match.Plain)];
     }
 
@@ -98,109 +98,7 @@ public class SignatureTests
 
 
     [Fact]
-    public void Signature_Determines_Set_Comparisons()
-    {
-        var signatureA = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain));
-        var signatureEqual = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain));
-        var signatureSubset = new Signature(TypeExpression.Of<int>(Match.Plain));
-        var signatureSuperset = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain), TypeExpression.Of<float>(Match.Plain));
-
-
-        Assert.True(signatureA.SetEquals(signatureEqual));
-        Assert.True(signatureA.IsSubsetOf(signatureSuperset));
-        Assert.True(signatureA.IsSupersetOf(signatureSubset));
-        Assert.True(signatureA.IsProperSubsetOf(signatureSuperset));
-        Assert.True(signatureA.IsProperSupersetOf(signatureSubset));
-        Assert.True(signatureA.Overlaps(signatureSuperset));
-        Assert.True(signatureA.Overlaps(signatureSubset));
-        Assert.True(signatureA.Overlaps(signatureEqual));
-    }
-
-    [Fact]
-    public void Signature_IsSubsetOf_Enumerable()
-    {
-        var tInt = TypeExpression.Of<int>(Match.Plain);
-        var tString = TypeExpression.Of<string>(Match.Plain);
-        var tFloat = TypeExpression.Of<float>(Match.Plain);
-
-        var signature = new Signature(tInt, tString);
-
-        IEnumerable<TypeExpression> superset = new List<TypeExpression> { tInt, tString, tFloat };
-        IEnumerable<TypeExpression> equal = new List<TypeExpression> { tInt, tString };
-        IEnumerable<TypeExpression> disjoint = new List<TypeExpression> { tFloat };
-
-        Assert.True(signature.IsSubsetOf(superset));
-        Assert.True(signature.IsSubsetOf(equal)); // a set is a subset of itself
-        Assert.False(signature.IsSubsetOf(disjoint));
-    }
-
-    [Fact]
-    public void Signature_IsProperSubsetOf_Enumerable()
-    {
-        var tInt = TypeExpression.Of<int>(Match.Plain);
-        var tString = TypeExpression.Of<string>(Match.Plain);
-        var tFloat = TypeExpression.Of<float>(Match.Plain);
-
-        var signature = new Signature(tInt, tString);
-
-        IEnumerable<TypeExpression> superset = new List<TypeExpression> { tInt, tString, tFloat };
-        IEnumerable<TypeExpression> equal = new List<TypeExpression> { tInt, tString };
-
-        Assert.True(signature.IsProperSubsetOf(superset));
-        Assert.False(signature.IsProperSubsetOf(equal)); // proper subset must be strictly smaller
-    }
-
-    [Fact]
-    public void Signature_IsProperSupersetOf_Enumerable()
-    {
-        var tInt = TypeExpression.Of<int>(Match.Plain);
-        var tString = TypeExpression.Of<string>(Match.Plain);
-
-        var signature = new Signature(tInt, tString);
-
-        IEnumerable<TypeExpression> subset = new List<TypeExpression> { tInt };
-        IEnumerable<TypeExpression> equal = new List<TypeExpression> { tInt, tString };
-
-        Assert.True(signature.IsProperSupersetOf(subset));
-        Assert.False(signature.IsProperSupersetOf(equal)); // proper superset must be strictly larger
-    }
-
-    [Fact]
-    public void Signature_SetEquals_Enumerable()
-    {
-        var tInt = TypeExpression.Of<int>(Match.Plain);
-        var tString = TypeExpression.Of<string>(Match.Plain);
-        var tFloat = TypeExpression.Of<float>(Match.Plain);
-
-        var signature = new Signature(tInt, tString);
-
-        IEnumerable<TypeExpression> equal = new List<TypeExpression> { tInt, tString };
-        IEnumerable<TypeExpression> equalWithDuplicates = new List<TypeExpression> { tString, tInt, tInt };
-        IEnumerable<TypeExpression> different = new List<TypeExpression> { tInt, tFloat };
-
-        Assert.True(signature.SetEquals(equal));
-        Assert.True(signature.SetEquals(equalWithDuplicates)); // set semantics: order and duplicates are irrelevant
-        Assert.False(signature.SetEquals(different));
-    }
-
-    [Fact]
-    public void Signature_Overlaps_ImmutableSortedSet()
-    {
-        var tInt = TypeExpression.Of<int>(Match.Plain);
-        var tString = TypeExpression.Of<string>(Match.Plain);
-        var tFloat = TypeExpression.Of<float>(Match.Plain);
-
-        var signature = new Signature(tInt, tString);
-
-        ImmutableSortedSet<TypeExpression> intersecting = [tString, tFloat];
-        ImmutableSortedSet<TypeExpression> disjoint = [tFloat];
-
-        Assert.True(signature.Overlaps(intersecting));
-        Assert.False(signature.Overlaps(disjoint));
-    }
-
-    [Fact]
-    public void Signature_Union_Intersect_SymmetricExcept()
+    public void Signature_Union_Intersect_Except()
     {
         var signatureA = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain));
         var signatureB = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<float>(Match.Plain));
@@ -209,12 +107,10 @@ public class SignatureTests
 
         var union = signatureA.Union(signatureB);
         var intersect = signatureA.Intersect(signatureC);
-        var symmetricExcept = signatureA.SymmetricExcept(signatureD);
         var except = signatureA.Except(signatureB);
 
         Assert.Equal(signatureD, union);
         Assert.Equal(new Signature(TypeExpression.Of<string>(Match.Plain)), intersect);
-        Assert.Equal(new Signature(TypeExpression.Of<float>(Match.Plain)), symmetricExcept);
         Assert.Equal(new Signature(TypeExpression.Of<string>(Match.Plain)), except);
     }
 
@@ -246,25 +142,6 @@ public class SignatureTests
         Assert.True(enumerator.MoveNext());
         Assert.Equal(TypeExpression.Of<string>(Match.Plain), enumerator.Current);
         Assert.False(enumerator.MoveNext());
-    }
-
-
-    [Fact]
-    public void Signature_Has_Clear()
-    {
-        var signature = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain));
-        var cleared = signature.Clear();
-        Assert.Empty(cleared);
-    }
-
-
-    [Fact]
-    public void Signature_Has_TryGetValue()
-    {
-        var signature = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain));
-        Assert.True(signature.TryGetValue(TypeExpression.Of<int>(Match.Plain), out var value));
-        Assert.Equal(TypeExpression.Of<int>(Match.Plain), value);
-        Assert.False(signature.TryGetValue(TypeExpression.Of<float>(Match.Plain), out _));
     }
 
 
@@ -336,23 +213,5 @@ public class SignatureTests
         var signature2 = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<float>(Match.Plain));
 
         Assert.Equal(-1 * signature1.CompareTo(signature2), signature2.CompareTo(signature1));
-    }
-
-    [Fact]
-    public void Signature_Set_Operations_Match_Component_Expressions()
-    {
-        var signature1 = new Signature(TypeExpression.Of<int>(Match.Plain), TypeExpression.Of<string>(Match.Plain));
-
-        // the set operations FilteredStream matching is built on (Has = superset, Not = overlap)
-        ImmutableSortedSet<TypeExpression> both = [Comp<int>.Plain.Expression, Comp<string>.Plain.Expression];
-        ImmutableSortedSet<TypeExpression> ints = [Comp<int>.Plain.Expression];
-        ImmutableSortedSet<TypeExpression> floats = [Comp<float>.Plain.Expression];
-
-        Assert.True(signature1.IsSupersetOf(both));
-        Assert.True(signature1.IsSupersetOf(ints));
-        Assert.False(signature1.IsSupersetOf(floats));
-
-        Assert.True(signature1.Overlaps(ints));
-        Assert.False(signature1.Overlaps(floats));
     }
 }

@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics.CodeAnalysis;
 
 namespace fennecs;
 
@@ -45,30 +44,76 @@ public partial class World
     }
 
 
-    private void CatchUp(ConcurrentQueue<DeferredOperation> operations)
+    // A failing operation must not keep the others from running, or they would surface at the next unlock.
+    private void CatchUp(ConcurrentQueue<DeferredOperation> operations, ref List<Exception>? faults)
     {
         while (operations.TryDequeue(out var op))
-            switch (op.Opcode)
+        {
+            try
             {
-                case Opcode.Add:
-                    AddComponent(op.Entity, op.TypeExpression, op.Data);
-                    break;
-
-                case Opcode.Remove:
-                    RemoveComponent(op.Entity, op.TypeExpression, op.RemoveMode);
-                    break;
-
-                case Opcode.Despawn:
-                    DespawnImpl(op.Entity);
-                    break;
-
-                case Opcode.Batch:
-                    var batch = (Batch)op.Data;
-                    Commit(batch);
-                    batch.Dispose();
-                    break;
+                Apply(op);
             }
+            catch (Exception exception)
+            {
+                (faults ??= []).Add(exception);
+            }
+        }
     }
+
+
+    private void Apply(in DeferredOperation op)
+    {
+        switch (op.Opcode)
+        {
+            case Opcode.Join:
+                Join(op.Entity);
+                break;
+
+            case Opcode.Spawn:
+                Apply((DeferredWave)op.Data);
+                break;
+
+            case Opcode.Add:
+                AddComponent(op.Entity, op.TypeExpression, op.Data);
+                break;
+
+            case Opcode.Remove:
+                RemoveComponent(op.Entity, op.TypeExpression, op.RemoveMode);
+                break;
+
+            case Opcode.Despawn:
+                DespawnImpl(op.Entity);
+                break;
+
+            case Opcode.Batch:
+                Commit((Batch)op.Data);
+                break;
+        }
+    }
+
+
+    private void Apply(DeferredWave wave)
+    {
+        try
+        {
+            foreach (var component in wave.Components) AssertTargetExists(component);
+        }
+        catch
+        {
+            // Their handles are out there already. Without a place to live, they have to go.
+            foreach (var entity in wave.Entities) _entityPool.Recycle(entity);
+            throw;
+        }
+
+        Settle(wave.Entities, wave.Components, wave.Values);
+        wave.Fill?.Invoke(wave.Entities);
+    }
+
+
+    /// <summary>
+    /// Entities spawned from a template while the World was locked.
+    /// </summary>
+    private sealed record DeferredWave(Entity[] Entities, TypeExpression[] Components, object[] Values, Action<Entity[]>? Fill);
 
 
     internal struct DeferredOperation
@@ -77,27 +122,15 @@ public partial class World
         internal TypeExpression TypeExpression;
         internal Entity Entity;
         internal object Data;
-        internal Archetype Archetype;
         internal RemoveConflict RemoveMode;
-
-
-        [SetsRequiredMembers]
-        // ReSharper disable once ConvertToPrimaryConstructor
-        public DeferredOperation(Batch operation)
-        {
-            Opcode = Opcode.Batch;
-            Data = operation;
-
-            Archetype = null!;
-            TypeExpression = default;
-            Entity = default;
-        }
     }
 
 
     internal enum Opcode
     {
         // Entity operations
+        Join,
+        Spawn,
         Add,
         Remove,
         Despawn,

@@ -57,7 +57,8 @@ internal interface IStorage
     /// <summary>
     /// Tries to downsize the storage to the smallest power of 2 that can contain all elements.
     /// </summary>
-    void Compact();
+    /// <returns>true if the elements moved to a new buffer, which invalidates memory handed out before</returns>
+    bool Compact();
 
     /// <summary>
     /// Moves all elements from this storage into destination.
@@ -98,6 +99,12 @@ internal interface IStorage
     /// </remarks>
     /// <throws><see cref="IndexOutOfRangeException"/>if the row index is out of range</throws>
     object Get(int row);
+
+    /// <summary>
+    /// A read-only view of the storage as a base type of its element type (or the exact type).
+    /// Read-only memory can retain the covariant array across iterator yields.
+    /// </summary>
+    ReadOnlyMemory<TBase> ReadAs<TBase>();
 }
 
 /// <summary>
@@ -232,15 +239,17 @@ internal class Storage<T> : IStorage
     /// <summary>
     /// Tries to downsize the storage to the smallest power of 2 that can contain all elements.
     /// </summary>
-    public void Compact()
+    /// <returns>true if the elements moved to a new buffer, which invalidates memory handed out before</returns>
+    public bool Compact()
     {
         var newSize = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(InitialCapacity, Count));
-        if (newSize == _data.Length) return; // nothing to do
+        if (newSize == _data.Length) return false; // nothing to do
 
         var previous = _data;
         _data = Pool.Rent(newSize);
         previous.AsSpan(0, Count).CopyTo(_data);
         Pool.Return(previous, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
+        return true;
     }
 
 
@@ -252,32 +261,6 @@ internal class Storage<T> : IStorage
     {
         destination.Append(Span);
         Clear();
-
-        // TODO: This will get changed with Chunks, so chunks can be moved instead of copied. 
-        // TODO: This is a older, potentially huge optimization, but it struggles with backfill logic. 
-        // (i.e. what if there's nothing to migrate yet, but we are going to need to backfill?)
-        // (and what's the case for swap vs. copy?)
-        // (and despite saving CPU on the copy, Meta updates will be much more expensive)
-        // (meaning there's not a direct correlation between Storage size and efficiency)
-        /*
-        if (destination.Count >= Count)
-        {
-            destination.Append(Span);
-        }
-        else
-        {
-            // In many cases, we're migrating a much larger Archetype/Storage into a smaller
-            // or empty one. We then just perform the copy operation the other way around...
-            Append(destination.Span);
-
-            // ... and we just switch counts and data pointers for this storage.
-            (_data, destination._data) = (destination._data, _data);
-            (Count, destination.Count) = (destination.Count, Count);
-        }
-
-        // We are still the "source" archetype, so we are expected to be empty (and we do the emptying)
-        Clear();
-        */
     }
 
     /// <summary>
@@ -335,6 +318,9 @@ internal class Storage<T> : IStorage
     /// Returns a span representation of the actually contained data.
     /// </summary>
     public Span<T> Span => _data.AsSpan(0, Count);
+
+    /// <inheritdoc cref="IStorage.ReadAs{TBase}"/>
+    public ReadOnlyMemory<TBase> ReadAs<TBase>() => new((TBase[])(object)_data, 0, Count);
 
     private Span<T> FullSpan => _data.AsSpan();
 

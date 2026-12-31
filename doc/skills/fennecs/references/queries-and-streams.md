@@ -26,9 +26,27 @@ Every `Has/Not/Any` accepts an optional `Match` (see SKILL.md table) or a
 .Has<Damage>(Match.Entity)       // any entity relation
 .Has(Link.With(sharedTexture))   // specific object link
 .Not<Owes>(Entity.Any)           // no entity relation of this type at all
+.Has<Animal>(Match.Family)       // plain Animal OR any type derived from it
 ```
 
 `Entity.Any` ≡ `Match.Entity`; `Link.Any` ≡ `Match.Object`.
+
+Use `Match.Family` for plain components stored as a base class or descendant in the same Aspect.
+Interfaces and runtime roots (`object`, `ValueType`, `Enum`) are excluded from discovery.
+Use it in Has/Not/Any, as a filter on an ordinary stream, or as a stream type.
+A family stream visits each matching component. Multiple wildcards visit every combination.
+Use `For` with `in` for family slots and place writable slots last, or enumerate.
+You can mutate class members through `in`. Replacing a family slot, using Job/Raw/Blit,
+or creating a filtered view of a family stream throws.
+
+```csharp
+var animals = world.Query<Animal>(Match.Family).Stream();
+animals.For((in Animal a) => a.Tick());          // Fox, Fennec arrive as Animal
+animals.For(dt, (float dt, in Animal a) => …);   // uniform variant
+animals.For((in EntityRef e, in Animal a) => …);
+world.Stream<Effect, Health>(Match.Family, Match.Plain)
+     .For((in Effect effect, ref Health health) => health.Value += effect.Delta);
+```
 
 - Queries are cached per world: compiling an identical expression returns the
   cached instance. Hold streams/queries in fields; don't rebuild per frame
@@ -75,7 +93,12 @@ void Raw(MemoryAction<C0,…>);                                 // (Memory<C0>, 
 void Raw<U>(U uniform, MemoryUniformAction<U,C0,…>);          // (U, Memory<C0>, …)
 ```
 
-Components arrive as `ref` — write through them directly. Uniforms are passed
+In `For` and `Job`, put `in` inputs first, then `ref` updates, then `out`
+replacements. Both filtered callbacks must agree on access. For occasional
+extras beyond five slots, require `.Has<T>()` on the builder, then use
+`e.Ref<T>()` inside `For` with `in EntityRef e`. This costs an extra lookup.
+
+Uniforms are passed
 by value (contravariant `in U`, so a delegate taking a base type accepts a
 derived uniform). A mutable reference-type uniform is the idiom for
 accumulating results ("varyings at home") — make it thread-safe for `Job`
@@ -97,8 +120,9 @@ per archetype). Use for vectorization (AVX/SSE via `Span`), interop, or bulk
 `memcpy`-style work. Storage order is stable within a call but changes across
 structural changes — never cache the memory.
 
-`stream.Blit(value, match = default)` broadcast-writes one value to the
-component on all matched entities (no wildcards).
+`stream.Blit(value)` broadcast-writes one value to the
+components that the stream iterates, including relations and wildcard matches.
+Pass a `Match` as well to write to other components of the same type.
 
 **Fox typing** (`Fox<T>`, `Fox128<T>`, `Fox256<T>`): interfaces for wrapper
 components exposing `.Value` — give semantically different data distinct

@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 using System.Numerics;
+using fennecs.pools;
 
 namespace fennecs.tests;
 
-public class EntityEncodingTests(ITestOutputHelper output)
+public class EntityEncodingTests
 {
     [Fact]
     public void Wildcards_have_no_Payload()
@@ -13,12 +14,14 @@ public class EntityEncodingTests(ITestOutputHelper output)
         Assert.True(Key.Target.IsWildcard);
         Assert.True(Key.AnyEntity.IsWildcard);
         Assert.True(Key.AnyObject.IsWildcard);
+        Assert.True(Key.Family.IsWildcard);
         Assert.False(Key.Plain.IsWildcard);
 
         Assert.Equal(0ul, Key.Any.Payload);
         Assert.Equal(0ul, Key.Target.Payload);
         Assert.Equal(0ul, Key.AnyEntity.Payload);
         Assert.Equal(0ul, Key.AnyObject.Payload);
+        Assert.Equal(0ul, Key.Family.Payload);
     }
 
 
@@ -36,43 +39,17 @@ public class EntityEncodingTests(ITestOutputHelper output)
     [Fact]
     public void Key_Plain_is_default()
     {
-        var none = default(Key);
-        Assert.Equal(Key.Plain, none);
-        output.WriteLine(none.ToString());
-        Assert.Equal(default, none);
+        Assert.Equal(default, Key.Plain);
     }
 
 
     [Fact]
-    public void Key_ToString()
-    {
-        _ = Match.Any.ToString();
-        _ = Match.Entity.ToString();
-        _ = Match.Target.ToString();
-        _ = Match.Object.ToString();
-        _ = Match.Plain.ToString();
-        _ = Key.Of("hello world").ToString();
-
-        output.WriteLine(Match.Any.ToString());
-        output.WriteLine(Match.Entity.ToString());
-        output.WriteLine(Match.Target.ToString());
-        output.WriteLine(Match.Object.ToString());
-        output.WriteLine(Match.Plain.ToString());
-        output.WriteLine(Key.Of("hello world").ToString());
-
-        using var world = new World();
-        var entity = world.Spawn();
-        output.WriteLine(entity.Key.ToString());
-        output.WriteLine(entity.ToString());
-    }
-
-
-    [Fact]
-    public void Entity_Key_does_not_Match_Plain()
+    public void Entity_Key_is_Distinct_from_Plain_and_Any()
     {
         using var world = new World();
         var entity = world.Spawn();
-        Assert.NotEqual(Match.Plain, new Match(entity.Key));
+        Assert.NotEqual(Match.Plain, Match.Relation(entity));
+        Assert.NotEqual(Match.Any, Match.Relation(entity));
     }
 
 
@@ -119,6 +96,8 @@ public class EntityEncodingTests(ITestOutputHelper output)
         // Index gets recycled with a bumped generation.
         Assert.Equal(entity1.Index, entity2.Index);
         Assert.NotEqual(entity1.Generation, entity2.Generation);
+        Assert.NotEqual(entity1, entity2);
+        Assert.Equal(entity1.Key, entity2.Key);
 
         Assert.False(entity1.Alive);
         Assert.True(entity2.Alive);
@@ -141,47 +120,25 @@ public class EntityEncodingTests(ITestOutputHelper output)
     [InlineData(1500, 64)]
     public void Entity_HashCodes_are_Unique(int idCount, int genCount)
     {
-        var ids = new Dictionary<int, Entity>(idCount * genCount * 4);
-
-        //Indices
-        for (var i = 1; i < idCount; i++)
-            //Generations
-            for (ushort g = 1; g < genCount; g++)
+        var pool = new EntityPool(1, idCount);
+        var hashes = new HashSet<int>();
+        for (var generation = 0; generation < genCount; generation++)
+        {
+            for (var i = 0; i < idCount; i++)
             {
-                var entity = new Entity(1, (uint)i, g);
-
-                Assert.NotEqual<Match>(new(entity.Key), Match.Any);
-                Assert.NotEqual<Match>(new(entity.Key), Match.Plain);
-
-                if (ids.ContainsKey(entity.GetHashCode()))
-                    Assert.Fail($"Collision of {entity} with {ids[entity.GetHashCode()]}, {entity.GetHashCode()}#==#{ids[entity.GetHashCode()].GetHashCode()}");
-                else
-                    ids.Add(entity.GetHashCode(), entity);
+                var entity = pool.Spawn();
+                if (!hashes.Add(entity.GetHashCode())) Assert.Fail($"Collision for {entity}");
+                pool.Recycle(entity);
             }
+        }
     }
+
 
     [Fact]
     public void Any_and_None_are_Distinct()
     {
         Assert.NotEqual(Match.Any, Match.Plain);
         Assert.NotEqual(Match.Any.GetHashCode(), Match.Plain.GetHashCode());
-    }
-
-
-    [Fact]
-    public void Entity_Matches_Self_if_Same()
-    {
-        var random = new Random(420960);
-        for (var i = 0; i < 1_000; i++)
-        {
-            var index = (uint)random.Next();
-            var gen = (ushort)random.Next(1, ushort.MaxValue);
-
-            var self = new Entity(1, index, gen);
-            var other = new Entity(1, index, gen);
-
-            Assert.Equal(self, other);
-        }
     }
 
 
@@ -196,48 +153,6 @@ public class EntityEncodingTests(ITestOutputHelper output)
         Assert.NotEqual(hash1, hash2);
         Assert.Equal(hash1, entity1.GetHashCode());
         Assert.Equal(hash2, entity2.GetHashCode());
-    }
-
-
-    [Fact]
-    private void Entity_is_Equal_to_Itself()
-    {
-        using var world = new World();
-        var entity = world.Spawn();
-        Assert.Equal(entity, entity);
-    }
-
-
-    [Fact]
-    private void Same_Entity_is_Equal()
-    {
-        var entity1 = new Entity(1, 123, 999);
-        var entity2 = new Entity(1, 123, 999);
-        Assert.Equal(entity1, entity2);
-        Assert.True(entity1 == entity2);
-    }
-
-
-    [Fact]
-    private void Different_Entity_is_Not_Equal()
-    {
-        var entity1 = new Entity(1, 69, 420);
-        var entity2 = new Entity(1, 420, 69);
-
-        var entity3 = new Entity(1, 69, 69);
-        var entity4 = new Entity(2, 69, 69);
-
-        Assert.NotEqual(entity1, entity2);
-        Assert.True(entity1 != entity2);
-
-        Assert.NotEqual(entity3, entity4);
-        Assert.True(entity3 != entity4);
-
-        Assert.NotEqual(entity1, entity3);
-        Assert.True(entity1 != entity3);
-
-        Assert.NotEqual(entity2, entity4);
-        Assert.True(entity2 != entity4);
     }
 
 

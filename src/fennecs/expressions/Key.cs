@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace fennecs;
 
@@ -26,7 +27,7 @@ internal enum SecondaryKind : byte
     /// <summary>Object Link target.</summary>
     Object = 0x4,
 
-    /// <summary>Reserved for future Family (hash-keyed) targets.</summary>
+    /// <summary>Wildcard for plain Components of the requested type or a derived type.</summary>
     Family = 0x8,
 
     /// <summary>Any non-plain target (relations and links).</summary>
@@ -98,7 +99,7 @@ internal readonly record struct Key : IComparable<Key>
     /// <summary>The sub and value fields; zero ⇔ this Key is a Wildcard (or Plain).</summary>
     internal ulong Payload => Value & PayloadMask;
 
-    /// <summary>Entity index (Entity keys) or object hash code (Object keys).</summary>
+    /// <summary>Entity index (Entity keys) or object number (Object keys).</summary>
     internal uint Index => (uint)Value;
 
     /// <summary>World tag of an Entity key.</summary>
@@ -125,18 +126,29 @@ internal readonly record struct Key : IComparable<Key>
     /// Create a Key for a tracked object, backed by the Object Link type <typeparamref name="T"/>.
     /// </summary>
     /// <remarks>
-    /// The Key consists of the linked type and the object's <see cref="object.GetHashCode"/>.
+    /// The Key consists of the linked type and a process-wide number for the object's identity.
     /// </remarks>
     internal static Key Of<T>(T item) where T : class =>
         new(((ulong)SecondaryKind.Object << KindShift)
             | ((ulong)(ushort)LanguageType<T>.Id << SubShift)
-            | (uint)(item?.GetHashCode() ?? 0));
+            | LinkId(item));
 
 
-    /// <summary>
-    /// Extracts the Key of an Entity. (drops the Generation header)
-    /// </summary>
-    public static implicit operator Key(Entity entity) => entity.Key;
+    // Hash codes collide, and change when an object with value equality is mutated. So each linked object gets
+    // its own number instead. The table is weak: it does not keep the objects alive.
+    private static readonly ConditionalWeakTable<object, StrongBox<uint>> LinkIds = new();
+    private static uint _lastLinkId;
+
+    private static uint LinkId(object? item)
+    {
+        if (item is null) return 0;
+
+        // Equal strings are the same link, whether the runtime has interned them or not. This keeps the text alive
+        // for good, because compiled Queries hold only the number and must match equal text later on.
+        if (item is string text) item = string.Intern(text);
+
+        return LinkIds.GetValue(item, static _ => new(Interlocked.Increment(ref _lastLinkId))).Value;
+    }
 
 
     #region Wildcards
@@ -155,6 +167,12 @@ internal readonly record struct Key : IComparable<Key>
 
     /// <summary>Wildcard: matches only Entity-Object Link targets.</summary>
     public static Key AnyObject => new((ulong)SecondaryKind.Object << KindShift);
+
+    /// <summary>
+    /// Wildcard: matches plain Components of the expression's type OR any type derived from it.
+    /// Inheritance-aware matching happens in <see cref="ArchetypeBits"/>.
+    /// </summary>
+    public static Key Family => new((ulong)SecondaryKind.Family << KindShift);
 
     #endregion
 
@@ -183,6 +201,7 @@ internal readonly record struct Key : IComparable<Key>
                 SecondaryKind.Target => "wildcard[Target]",
                 SecondaryKind.Entity => "wildcard[Entity]",
                 SecondaryKind.Object => "wildcard[Object]",
+                SecondaryKind.Family => "wildcard[Family]",
                 _ => $"wildcard[?-{Value:x16}]",
             };
 

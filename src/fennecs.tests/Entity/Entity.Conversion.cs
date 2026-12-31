@@ -5,16 +5,6 @@ namespace fennecs.tests;
 public class EntityConversionTests(ITestOutputHelper output)
 {
     [Fact]
-    public void Entity_Decays_to_Key()
-    {
-        using var world = new World();
-        var entity = world.Spawn();
-        Key key = entity;
-        Assert.Equal(entity.Key, key);
-        Assert.True(key.IsEntity);
-    }
-
-    [Fact]
     public void Entity_has_ToString()
     {
         using var world = new World();
