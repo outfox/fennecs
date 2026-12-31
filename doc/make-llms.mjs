@@ -42,7 +42,7 @@ const READING_ORDER = {
   docs: ['index.md', 'Concepts.md', 'World.md', 'Entities', 'Components', 'Queries', 'Streams', 'Advanced'],
   cookbook: ['index.md', 'appetizers', 'staples', 'substitutes', 'godot', 'mise-en-place', 'cursed'],
   examples: ['index.md'],
-  misc: ['index.md', 'Glossary.md', 'Changelog.md', 'Roadmap.md', 'Acknowledgements.md'],
+  misc: ['index.md', 'Glossary.md', 'Acknowledgements.md'],
 };
 
 const rank = (rel) => {

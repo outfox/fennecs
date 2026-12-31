@@ -18,7 +18,8 @@ Each Query is a view into a World, representing a subset of its Entities. Querie
 
 | Topic | Description |
 |-------|-------------|
-| `World.Query()`` | Get a `QueryBuilder` to add predicates like `.Has<C>()` and `.Compile()`|
+| `World.Query()` | Get a `QueryBuilder` to add predicates like `.Has<C>()` and `.Compile()`|
+| [`.Has<T>(Match.Family)`](Family.md) | Find entities with a plain component stored as `T` or a subclass of `T` |
 | `World.Query<...>()` | QueryBuilder with pre-defined types for easy conversion via `.Stream()`|
 
 ## What is a Query?

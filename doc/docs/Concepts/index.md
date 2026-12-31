@@ -27,7 +27,7 @@ Entities can be spawned solo, or in bulk with pre-configured components.
 Components can be backed by any type; Value or Reference, even empty `structs`.
 
 ### [Queries](/docs/Basic/Queries/) filter Entities using [Match Expressions](/docs/Basic/Queries/Matching.md).
-This matching is done by Component types and targets (presence or absence).
+Queries match component types and targets. [Family matching](/docs/Basic/Queries/Family.md) includes subclasses.
 
 ### Code [Acts](/docs/Basic/Streams/Stream.For.md) on Component data in tight, optimized loops.
 You provide logic in [Runner Delegates](/docs/Basic/Streams/Delegates.md) which are executed on a [single](/docs/Basic/Streams/Stream.For.md) or [multiple](/docs/Basic/Streams/Stream.Job.md) threads.

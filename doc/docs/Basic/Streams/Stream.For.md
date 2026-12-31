@@ -79,7 +79,7 @@ The entity must already have the output component. A filter can inspect its prev
 value, and skipped rows keep theirs. These access modes describe the callback today.
 They provide no snapshot or protection against aliasing through another slot.
 
-A [family](/docs/Basic/Queries/Matching.md#inheritance-aware-matching-family)
+A [family](/docs/Basic/Queries/Family.md)
 parameter always takes `in`.
 
 ```cs

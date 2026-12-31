@@ -97,9 +97,6 @@ Using Doraku's synthetic [Ecs.CSharp.Benchmark](https://github.com/Doraku/Ecs.CS
 > These are synthetic benchmarks, using a **BETA BUILD** of **fenn**ecs. Real-world performance will vary wildly.
 > If you need a production-ready ECS *today*, 9 out of 10 foxes endorse [Friflo.Engine.ECS](https://github.com/friflo/Friflo.Json.Fliox/tree/main/Engine)👍 and [Flecs.NET](https://github.com/BeanCheeseBurrito/Flecs.NET)👍
 
-Another optimization pass for **fenn**ecs is [on the Roadmap](https://fennecs.net/misc/Roadmap.html).
-
-
 ### Benchmark: CreateEntityWithThreeComponents
 ```
 // Benchmark Process Environment Information:

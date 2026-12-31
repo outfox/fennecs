@@ -2,43 +2,70 @@
 title: OOP & Inheritance
 outline: [2, 3]
 order: 4
-description: 'Using inheritance with fennecs components: register one instance under base and derived types to opt into polymorphic queries and shared methods.'
+description: 'Apply different effects in one loop with Match.Family. Learn when to store a component under its concrete type or its base class.'
 ---
 
-# Object Oriented Programming
+# OOP & Inheritance
 
-Traditionally, ECS are about composition over inheritance. But what if we told you that inheritance can be used to great effect with **fenn**ecs?
+Suppose a character can burn and regenerate at the same time. Each effect knows how
+to change the character's health. With [family matching](/docs/Basic/Queries/Family.md)
+in fennecs 0.8.0, you can add each effect once and call its own implementation of
+`Apply` from the same loop.
 
-It can be especially useful when interacting with inheritance-heavy engine hierarchies, for example Godot's Node types and Resources, or Unity's Components and ScriptableObjects.
-
-## Inheritance
-
-The main way to use OOP is by adding components once repeatedly with TypeExpressions based on their base class. 
+## Apply effects with a virtual method
 
 ```csharp
-public class BaseComponent { }
-public class DerivedComponent : BaseComponent { }
+using fennecs;
 
 using var world = new World();
-var entity = world.Spawn();
+var hero = world.Spawn().Add(new Health(10)).Add(new Burning()).Add(new Regeneration());
 
-var component = new DerivedComponent();
+var effects = world.Stream<Effect, Health>(Match.Family, Match.Plain);
+effects.For((in Effect effect, ref Health health) => effect.Apply(ref health));
 
-entity.Add<BaseComponent>(component);
-entity.Add<DerivedComponent>(component);
+Console.WriteLine(hero.Ref<Health>().Value); // 8
+hero.Remove<Burning>();
+effects.For((in Effect effect, ref Health health) => effect.Apply(ref health));
+Console.WriteLine(hero.Ref<Health>().Value); // 9
 
-// Reachable in various ways (and with two type Identities)!
-var queryBase = world.Query<BaseComponent>();
-var queryDerived = world.Query<DerivedComponent>();
-var queryBoth = world.Query<BaseComponent, DerivedComponent>();
+record struct Health(int Value);
+
+abstract class Effect
+{
+    public abstract void Apply(ref Health health);
+}
+
+class Burning : Effect
+{
+    public override void Apply(ref Health health) => health.Value -= 3;
+}
+
+class Regeneration : Effect
+{
+    public override void Apply(ref Health health) => health.Value++;
+}
 ```
 
-It means you don't get the advantages (nor disadvantages!) of polymorphism unless you explicitly ask (and Query!) for it.
+The first pass calls both implementations. Once you remove `Burning`, the same
+stream picks up just `Regeneration`. You can still use `world.Stream<Burning>()`
+for work specific to burning characters, such as drawing flames.
 
-## Methods
+## Migrating from two registrations
 
-You can also use inheritance to add methods to your components that operate on their data, and you can use Inheritance and Polymorphism to bind and invoke the appropriate methods as needed, by specifynign a base class or interface as the Component type.
+Earlier versions of this recipe stored the same object under two types so
+both exact queries could find it.
 
-This is a great way to keep your code DRY and your components focused on their responsibilities without having to offload their details to your systems code that runs on the queries.
+```csharp
+var fire = new Burning();
+hero.Add<Effect>(fire);
+hero.Add<Burning>(fire);
+```
 
-C# 13 brings Type Extensions, which will allow you to add methods to existing types as well.
+A family stream would now apply that fire twice. Keep `hero.Add<Burning>(fire)`
+and change the base class stream to `world.Stream<Effect>(Match.Family)`.
+For a presence check, use `hero.Has<Effect>(Match.Family)`.
+
+Keep `Add<Effect>(fire)` instead if you want one replaceable effect per character.
+In that case, `world.Stream<Effect>()` finds it and `world.Stream<Burning>()` skips it.
+The same approach works for an interface when you store the component under that
+interface explicitly. Family matching follows class inheritance.
