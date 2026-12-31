@@ -1,0 +1,29 @@
+name: Post release notes to Discord
+
+on:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: Release tags separated by spaces (e.g. 0.8.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    if: github.repository == 'outfox/fennecs'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check Discord message formatting
+        run: node --test scripts/release-notes.test.cjs
+      - name: Post release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          TAGS: ${{ inputs.tags }}
+        run: node scripts/release-notes.cjs
